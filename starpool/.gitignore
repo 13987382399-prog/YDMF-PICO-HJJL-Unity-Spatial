@@ -1,0 +1,54 @@
+# Gradle files
+.gradle/
+build/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Log/OS Files
+*.log
+.DS_Store
+
+# Android Studio generated files and folders
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+output.json
+
+# IntelliJ
+*.iml
+.idea/
+misc.xml
+deploymentTargetDropDown.xml
+render.experimental.xml
+
+# Keystore files
+*.jks
+*.keystore
+
+# Google Services (e.g. APIs or Firebase)
+google-services.json
+
+# Android Profiling
+*.hprof
+
+# Vibe Lab release local cache & raw upload staging
+.vibelab/
+/assets/
+art-assets/originals/
+
+# Local PICO CLI / Kotlin / Agent tooling
+.pico-env.json
+.kotlin/
+.agents/
+AGENTS.md
+PICO-SPATIAL-AGENTIC-TOOLS.AGENTS.md
+
+# Redundant local art archives & older capture drafts (runtime assets live in app/src/main/assets/)
+art-assets/3dgs/
+art-assets/demo-captures/
+art-assets/demo-captures-3dgs/
+art-assets/processed/
+art-assets/tripo-refs/
+

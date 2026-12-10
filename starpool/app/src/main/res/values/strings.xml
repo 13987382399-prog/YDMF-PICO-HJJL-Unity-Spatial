@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">星潭沉眠</string>
+    <string name="safety_notice">请确保周围 2 米内没有障碍物。本体验需要手部追踪，请在光线充足的环境中使用。</string>
+</resources>
