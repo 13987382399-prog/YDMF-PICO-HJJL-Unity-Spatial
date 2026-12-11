@@ -1,0 +1,695 @@
+#usda 1.0
+(
+    customLayerData = {
+        string Copyright = "PICO Underwater World V3.0"
+        string RuntimeVersion = "Runtime V6.2.1.0.master.20260820"
+        string Version = "Spatial Editor V6.2.0"
+    }
+    defaultPrim = "Root"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "Root"
+{
+    def Material "Mat_UnderwaterSky" (
+        customData = {
+            string blendingMode = "OPAQUE"
+            string cullingMode = "NONE"
+            string materialType = "SHADER_GRAPH"
+            string shaderGraphGuid = "33333333-1111-4333-8444-555555550001"
+        }
+    )
+    {
+        token outputs:mtlx:surface.connect = </Root/Mat_UnderwaterSky/UnlitSurface.outputs:out>
+        token outputs:realitykit:vertex
+
+        def Shader "WorldPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "CamPos" {
+            uniform token info:id = "ND_realitykit_cameraposition_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def NodeGraph "SkyFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:worldPos", "inputs:camPos", "outputs:outColor"]
+            string inputs:functionName = "v3SkyFrag"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_water.glsl@
+            asset inputs:sourceFile.connect = None
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_UnderwaterSky/WorldPos.outputs:out>
+            float3 inputs:camPos = (0, 0, 0)
+            float3 inputs:camPos.connect = </Root/Mat_UnderwaterSky/CamPos.outputs:out>
+            color3f outputs:outColor
+        }
+
+        def Shader "UnlitSurface" {
+            uniform token info:id = "ND_realitykit_unlit_surfaceshader"
+            bool inputs:applyPostProcessToneMap = 1
+            color3f inputs:color.connect = </Root/Mat_UnderwaterSky/SkyFn.outputs:outColor>
+            float inputs:opacity = 1
+            float inputs:opacityThreshold = 0
+            token outputs:out
+        }
+    }
+    def Material "Mat_OceanSurface" (
+        customData = {
+            string blendingMode = "OPAQUE"
+            string cullingMode = "NONE"
+            string materialType = "SHADER_GRAPH"
+            string shaderGraphGuid = "33333333-1111-4333-8444-555555550002"
+        }
+    )
+    {
+        token outputs:mtlx:surface.connect = </Root/Mat_OceanSurface/UnlitSurface.outputs:out>
+        token outputs:realitykit:vertex.connect = </Root/Mat_OceanSurface/GeometryModifier.outputs:out>
+
+        def Shader "WorldPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "CamPos" {
+            uniform token info:id = "ND_realitykit_cameraposition_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "Time" {
+            uniform token info:id = "ND_time_float"
+            float outputs:out
+        }
+        def NodeGraph "OceanVertFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:worldPos", "inputs:time", "outputs:outOffset"]
+            string inputs:functionName = "v3OceanSurfaceVert"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_water.glsl@
+            asset inputs:sourceFile.connect = None
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_OceanSurface/WorldPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_OceanSurface/Time.outputs:out>
+            float3 outputs:outOffset
+        }
+
+        def Shader "GeometryModifier" {
+            uniform token info:id = "ND_realitykit_geometrymodifier_2_0_vertexshader"
+            float3 inputs:modelPositionOffset.connect = </Root/Mat_OceanSurface/OceanVertFn.outputs:outOffset>
+            token outputs:out
+        }
+        def NodeGraph "OceanFragFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:worldPos", "inputs:camPos", "inputs:time", "outputs:outColor"]
+            string inputs:functionName = "v3OceanSurfaceFrag"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_water.glsl@
+            asset inputs:sourceFile.connect = None
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_OceanSurface/WorldPos.outputs:out>
+            float3 inputs:camPos = (0, 0, 0)
+            float3 inputs:camPos.connect = </Root/Mat_OceanSurface/CamPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_OceanSurface/Time.outputs:out>
+            color3f outputs:outColor
+        }
+
+        def Shader "UnlitSurface" {
+            uniform token info:id = "ND_realitykit_unlit_surfaceshader"
+            bool inputs:applyPostProcessToneMap = 1
+            color3f inputs:color.connect = </Root/Mat_OceanSurface/OceanFragFn.outputs:outColor>
+            float inputs:opacity = 1
+            float inputs:opacityThreshold = 0
+            token outputs:out
+        }
+    }
+    def Material "Mat_SeabedSand" (
+        customData = {
+            string blendingMode = "OPAQUE"
+            string cullingMode = "BACK"
+            string materialType = "SHADER_GRAPH"
+            string shaderGraphGuid = "33333333-1111-4333-8444-555555550003"
+        }
+    )
+    {
+        float inputs:causticsEnabled = 1.0
+
+        token outputs:mtlx:surface.connect = </Root/Mat_SeabedSand/UnlitSurface.outputs:out>
+        token outputs:realitykit:vertex
+
+        def Shader "WorldPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "WorldNormal" {
+            uniform token info:id = "ND_normal_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "CamPos" {
+            uniform token info:id = "ND_realitykit_cameraposition_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "Time" {
+            uniform token info:id = "ND_time_float"
+            float outputs:out
+        }
+        def NodeGraph "SandFragFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:causticsEnabled", "outputs:outColor"]
+            string inputs:functionName = "v3SeabedSandFrag"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_seabed.glsl@
+            asset inputs:sourceFile.connect = None
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_SeabedSand/WorldPos.outputs:out>
+            float3 inputs:worldNormal = (0, 1, 0)
+            float3 inputs:worldNormal.connect = </Root/Mat_SeabedSand/WorldNormal.outputs:out>
+            float3 inputs:camPos = (0, 0, 0)
+            float3 inputs:camPos.connect = </Root/Mat_SeabedSand/CamPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_SeabedSand/Time.outputs:out>
+            float inputs:causticsEnabled = 1.0
+            float inputs:causticsEnabled.connect = </Root/Mat_SeabedSand.inputs:causticsEnabled>
+            color3f outputs:outColor
+        }
+
+        def Shader "UnlitSurface" {
+            uniform token info:id = "ND_realitykit_unlit_surfaceshader"
+            bool inputs:applyPostProcessToneMap = 1
+            color3f inputs:color.connect = </Root/Mat_SeabedSand/SandFragFn.outputs:outColor>
+            float inputs:opacity = 1
+            float inputs:opacityThreshold = 0
+            token outputs:out
+        }
+    }
+    def Material "Mat_OceanRock" (
+        customData = {
+            string blendingMode = "OPAQUE"
+            string cullingMode = "BACK"
+            string materialType = "SHADER_GRAPH"
+            string shaderGraphGuid = "33333333-1111-4333-8444-555555550004"
+        }
+    )
+    {
+        float inputs:causticsEnabled = 1.0
+
+        token outputs:mtlx:surface.connect = </Root/Mat_OceanRock/UnlitSurface.outputs:out>
+        token outputs:realitykit:vertex
+
+        def Shader "UV1" {
+            uniform token info:id = "ND_texcoord_vector2"
+            int inputs:index = 1
+            float2 outputs:out
+        }
+        def Shader "WorldPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "WorldNormal" {
+            uniform token info:id = "ND_normal_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "CamPos" {
+            uniform token info:id = "ND_realitykit_cameraposition_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "Time" {
+            uniform token info:id = "ND_time_float"
+            float outputs:out
+        }
+        def NodeGraph "RockFragFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv1", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:causticsEnabled", "outputs:outColor"]
+            string inputs:functionName = "v3OceanRockFrag"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_rock.glsl@
+            asset inputs:sourceFile.connect = None
+            float2 inputs:uv1 = (0.5, 1.0)
+            float2 inputs:uv1.connect = </Root/Mat_OceanRock/UV1.outputs:out>
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_OceanRock/WorldPos.outputs:out>
+            float3 inputs:worldNormal = (0, 1, 0)
+            float3 inputs:worldNormal.connect = </Root/Mat_OceanRock/WorldNormal.outputs:out>
+            float3 inputs:camPos = (0, 0, 0)
+            float3 inputs:camPos.connect = </Root/Mat_OceanRock/CamPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_OceanRock/Time.outputs:out>
+            float inputs:causticsEnabled = 1.0
+            float inputs:causticsEnabled.connect = </Root/Mat_OceanRock.inputs:causticsEnabled>
+            color3f outputs:outColor
+        }
+
+        def Shader "UnlitSurface" {
+            uniform token info:id = "ND_realitykit_unlit_surfaceshader"
+            bool inputs:applyPostProcessToneMap = 1
+            color3f inputs:color.connect = </Root/Mat_OceanRock/RockFragFn.outputs:outColor>
+            float inputs:opacity = 1
+            float inputs:opacityThreshold = 0
+            token outputs:out
+        }
+    }
+    def Material "Mat_GodRays" (
+        customData = {
+            string blendingMode = "ADD"
+            string cullingMode = "NONE"
+            string materialType = "SHADER_GRAPH"
+            string shaderGraphGuid = "33333333-1111-4333-8444-555555550005"
+        }
+    )
+    {
+        token outputs:mtlx:surface.connect = </Root/Mat_GodRays/UnlitSurface.outputs:out>
+        token outputs:realitykit:vertex
+
+        def Shader "UV0" {
+            uniform token info:id = "ND_texcoord_vector2"
+            int inputs:index = 0
+            float2 outputs:out
+        }
+        def Shader "WorldPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "WorldNormal" {
+            uniform token info:id = "ND_normal_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "CamPos" {
+            uniform token info:id = "ND_realitykit_cameraposition_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "Time" {
+            uniform token info:id = "ND_time_float"
+            float outputs:out
+        }
+        def NodeGraph "GodRayFragFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "outputs:outColor"]
+            string inputs:functionName = "v3GodRaysFrag"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_water.glsl@
+            asset inputs:sourceFile.connect = None
+            float2 inputs:uv = (0, 0)
+            float2 inputs:uv.connect = </Root/Mat_GodRays/UV0.outputs:out>
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_GodRays/WorldPos.outputs:out>
+            float3 inputs:worldNormal = (0, 0, 1)
+            float3 inputs:worldNormal.connect = </Root/Mat_GodRays/WorldNormal.outputs:out>
+            float3 inputs:camPos = (0, 0, 0)
+            float3 inputs:camPos.connect = </Root/Mat_GodRays/CamPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_GodRays/Time.outputs:out>
+            color3f outputs:outColor
+        }
+
+        def Shader "UnlitSurface" {
+            uniform token info:id = "ND_realitykit_unlit_surfaceshader"
+            bool inputs:applyPostProcessToneMap = 1
+            color3f inputs:color.connect = </Root/Mat_GodRays/GodRayFragFn.outputs:outColor>
+            float inputs:opacity = 1
+            float inputs:opacityThreshold = 0
+            token outputs:out
+        }
+    }
+    def Material "Mat_Seagrass" (
+        customData = {
+            string blendingMode = "OPAQUE"
+            string cullingMode = "NONE"
+            string materialType = "SHADER_GRAPH"
+            string shaderGraphGuid = "33333333-1111-4333-8444-555555550006"
+        }
+    )
+    {
+        float inputs:causticsEnabled = 1.0
+
+        token outputs:mtlx:surface.connect = </Root/Mat_Seagrass/UnlitSurface.outputs:out>
+        token outputs:realitykit:vertex.connect = </Root/Mat_Seagrass/GeometryModifier.outputs:out>
+
+        def Shader "UV0" {
+            uniform token info:id = "ND_texcoord_vector2"
+            int inputs:index = 0
+            float2 outputs:out
+        }
+        def Shader "UV1" {
+            uniform token info:id = "ND_texcoord_vector2"
+            int inputs:index = 1
+            float2 outputs:out
+        }
+        def Shader "WorldPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "WorldNormal" {
+            uniform token info:id = "ND_normal_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "CamPos" {
+            uniform token info:id = "ND_realitykit_cameraposition_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "Time" {
+            uniform token info:id = "ND_time_float"
+            float outputs:out
+        }
+        def NodeGraph "SeagrassVertFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv0", "inputs:uv1", "inputs:worldPos", "inputs:time", "outputs:outOffset"]
+            string inputs:functionName = "v3SeagrassVert"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_seagrass.glsl@
+            asset inputs:sourceFile.connect = None
+            float2 inputs:uv0 = (0, 0)
+            float2 inputs:uv0.connect = </Root/Mat_Seagrass/UV0.outputs:out>
+            float2 inputs:uv1 = (0.5, 0.5)
+            float2 inputs:uv1.connect = </Root/Mat_Seagrass/UV1.outputs:out>
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_Seagrass/WorldPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_Seagrass/Time.outputs:out>
+            float3 outputs:outOffset
+        }
+
+        def Shader "GeometryModifier" {
+            uniform token info:id = "ND_realitykit_geometrymodifier_2_0_vertexshader"
+            float3 inputs:modelPositionOffset.connect = </Root/Mat_Seagrass/SeagrassVertFn.outputs:outOffset>
+            token outputs:out
+        }
+        def NodeGraph "SeagrassFragFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv0", "inputs:uv1", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:causticsEnabled", "outputs:outColor"]
+            string inputs:functionName = "v3SeagrassFrag"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_seagrass.glsl@
+            asset inputs:sourceFile.connect = None
+            float2 inputs:uv0 = (0, 0)
+            float2 inputs:uv0.connect = </Root/Mat_Seagrass/UV0.outputs:out>
+            float2 inputs:uv1 = (0.5, 0.5)
+            float2 inputs:uv1.connect = </Root/Mat_Seagrass/UV1.outputs:out>
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_Seagrass/WorldPos.outputs:out>
+            float3 inputs:worldNormal = (0, 1, 0)
+            float3 inputs:worldNormal.connect = </Root/Mat_Seagrass/WorldNormal.outputs:out>
+            float3 inputs:camPos = (0, 0, 0)
+            float3 inputs:camPos.connect = </Root/Mat_Seagrass/CamPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_Seagrass/Time.outputs:out>
+            float inputs:causticsEnabled = 1.0
+            float inputs:causticsEnabled.connect = </Root/Mat_Seagrass.inputs:causticsEnabled>
+            color3f outputs:outColor
+        }
+
+        def Shader "UnlitSurface" {
+            uniform token info:id = "ND_realitykit_unlit_surfaceshader"
+            bool inputs:applyPostProcessToneMap = 1
+            color3f inputs:color.connect = </Root/Mat_Seagrass/SeagrassFragFn.outputs:outColor>
+            float inputs:opacity = 1
+            float inputs:opacityThreshold = 0
+            token outputs:out
+        }
+    }
+    def Material "Mat_FishProcedural" (
+        customData = {
+            string blendingMode = "OPAQUE"
+            string cullingMode = "NONE"
+            string materialType = "SHADER_GRAPH"
+            string shaderGraphGuid = "33333333-1111-4333-8444-555555550007"
+        }
+    )
+    {
+        float inputs:swimFreq = 7.0
+        float inputs:phase = 0.0
+        float inputs:turnBend = 0.0
+        float inputs:causticsEnabled = 1.0
+
+        token outputs:mtlx:surface.connect = </Root/Mat_FishProcedural/UnlitSurface.outputs:out>
+        token outputs:realitykit:vertex.connect = </Root/Mat_FishProcedural/GeometryModifier.outputs:out>
+
+        def Shader "UV0" {
+            uniform token info:id = "ND_texcoord_vector2"
+            int inputs:index = 0
+            float2 outputs:out
+        }
+        def Shader "UV1" {
+            uniform token info:id = "ND_texcoord_vector2"
+            int inputs:index = 1
+            float2 outputs:out
+        }
+        def Shader "LocalPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "object"
+            float3 outputs:out
+        }
+        def Shader "WorldPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "WorldNormal" {
+            uniform token info:id = "ND_normal_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "CamPos" {
+            uniform token info:id = "ND_realitykit_cameraposition_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "Time" {
+            uniform token info:id = "ND_time_float"
+            float outputs:out
+        }
+        def NodeGraph "FishVertFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv0", "inputs:uv1", "inputs:localPos", "inputs:time", "inputs:swimFreq", "inputs:phase", "inputs:turnBend", "outputs:outOffset"]
+            string inputs:functionName = "v3FishVert"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_fish.glsl@
+            asset inputs:sourceFile.connect = None
+            float2 inputs:uv0 = (0, 0)
+            float2 inputs:uv0.connect = </Root/Mat_FishProcedural/UV0.outputs:out>
+            float2 inputs:uv1 = (0, 0)
+            float2 inputs:uv1.connect = </Root/Mat_FishProcedural/UV1.outputs:out>
+            float3 inputs:localPos = (0, 0, 0)
+            float3 inputs:localPos.connect = </Root/Mat_FishProcedural/LocalPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_FishProcedural/Time.outputs:out>
+            float inputs:swimFreq = 7.0
+            float inputs:swimFreq.connect = </Root/Mat_FishProcedural.inputs:swimFreq>
+            float inputs:phase = 0
+            float inputs:phase.connect = </Root/Mat_FishProcedural.inputs:phase>
+            float inputs:turnBend = 0
+            float inputs:turnBend.connect = </Root/Mat_FishProcedural.inputs:turnBend>
+            float3 outputs:outOffset
+        }
+
+        def Shader "GeometryModifier" {
+            uniform token info:id = "ND_realitykit_geometrymodifier_2_0_vertexshader"
+            float3 inputs:modelPositionOffset.connect = </Root/Mat_FishProcedural/FishVertFn.outputs:outOffset>
+            token outputs:out
+        }
+        def NodeGraph "FishFragFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv0", "inputs:uv1", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:causticsEnabled", "outputs:outColor"]
+            string inputs:functionName = "v3FishFrag"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_fish.glsl@
+            asset inputs:sourceFile.connect = None
+            float2 inputs:uv0 = (0, 0)
+            float2 inputs:uv0.connect = </Root/Mat_FishProcedural/UV0.outputs:out>
+            float2 inputs:uv1 = (0, 0)
+            float2 inputs:uv1.connect = </Root/Mat_FishProcedural/UV1.outputs:out>
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_FishProcedural/WorldPos.outputs:out>
+            float3 inputs:worldNormal = (0, 1, 0)
+            float3 inputs:worldNormal.connect = </Root/Mat_FishProcedural/WorldNormal.outputs:out>
+            float3 inputs:camPos = (0, 0, 0)
+            float3 inputs:camPos.connect = </Root/Mat_FishProcedural/CamPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_FishProcedural/Time.outputs:out>
+            float inputs:causticsEnabled = 1.0
+            float inputs:causticsEnabled.connect = </Root/Mat_FishProcedural.inputs:causticsEnabled>
+            color3f outputs:outColor
+        }
+
+        def Shader "UnlitSurface" {
+            uniform token info:id = "ND_realitykit_unlit_surfaceshader"
+            bool inputs:applyPostProcessToneMap = 1
+            color3f inputs:color.connect = </Root/Mat_FishProcedural/FishFragFn.outputs:outColor>
+            float inputs:opacity = 1
+            float inputs:opacityThreshold = 0
+            token outputs:out
+        }
+    }
+    def Material "Mat_JellyProcedural" (
+        customData = {
+            string blendingMode = "TRANSPARENT"
+            string cullingMode = "NONE"
+            string materialType = "SHADER_GRAPH"
+            string shaderGraphGuid = "33333333-1111-4333-8444-555555550008"
+        }
+    )
+    {
+        float inputs:phase = 0.0
+
+        token outputs:mtlx:surface.connect = </Root/Mat_JellyProcedural/UnlitSurface.outputs:out>
+        token outputs:realitykit:vertex.connect = </Root/Mat_JellyProcedural/GeometryModifier.outputs:out>
+
+        def Shader "UV0" {
+            uniform token info:id = "ND_texcoord_vector2"
+            int inputs:index = 0
+            float2 outputs:out
+        }
+        def Shader "UV1" {
+            uniform token info:id = "ND_texcoord_vector2"
+            int inputs:index = 1
+            float2 outputs:out
+        }
+        def Shader "LocalPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "object"
+            float3 outputs:out
+        }
+        def Shader "WorldPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "WorldNormal" {
+            uniform token info:id = "ND_normal_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "CamPos" {
+            uniform token info:id = "ND_realitykit_cameraposition_vector3"
+            string inputs:space = "world"
+            float3 outputs:out
+        }
+        def Shader "Time" {
+            uniform token info:id = "ND_time_float"
+            float outputs:out
+        }
+        def NodeGraph "JellyVertFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv0", "inputs:uv1", "inputs:localPos", "inputs:worldPos", "inputs:time", "inputs:phase", "outputs:outOffset"]
+            string inputs:functionName = "v3JellyVert"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_jellyfish.glsl@
+            asset inputs:sourceFile.connect = None
+            float2 inputs:uv0 = (0, 0)
+            float2 inputs:uv0.connect = </Root/Mat_JellyProcedural/UV0.outputs:out>
+            float2 inputs:uv1 = (0, 0)
+            float2 inputs:uv1.connect = </Root/Mat_JellyProcedural/UV1.outputs:out>
+            float3 inputs:localPos = (0, 0, 0)
+            float3 inputs:localPos.connect = </Root/Mat_JellyProcedural/LocalPos.outputs:out>
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_JellyProcedural/WorldPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_JellyProcedural/Time.outputs:out>
+            float inputs:phase = 0
+            float inputs:phase.connect = </Root/Mat_JellyProcedural.inputs:phase>
+            float3 outputs:outOffset
+        }
+
+        def Shader "GeometryModifier" {
+            uniform token info:id = "ND_realitykit_geometrymodifier_2_0_vertexshader"
+            float3 inputs:modelPositionOffset.connect = </Root/Mat_JellyProcedural/JellyVertFn.outputs:outOffset>
+            token outputs:out
+        }
+        def NodeGraph "JellyFragFn" (
+            customData = {
+                bool isCustomFunction = 1
+            }
+        )
+        {
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv0", "inputs:uv1", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:phase", "outputs:outColor", "outputs:outOpacity"]
+            string inputs:functionName = "v3JellyFrag"
+            string inputs:functionName.connect = None
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_jellyfish.glsl@
+            asset inputs:sourceFile.connect = None
+            float2 inputs:uv0 = (0, 0)
+            float2 inputs:uv0.connect = </Root/Mat_JellyProcedural/UV0.outputs:out>
+            float2 inputs:uv1 = (0, 0)
+            float2 inputs:uv1.connect = </Root/Mat_JellyProcedural/UV1.outputs:out>
+            float3 inputs:worldPos = (0, 0, 0)
+            float3 inputs:worldPos.connect = </Root/Mat_JellyProcedural/WorldPos.outputs:out>
+            float3 inputs:worldNormal = (0, 1, 0)
+            float3 inputs:worldNormal.connect = </Root/Mat_JellyProcedural/WorldNormal.outputs:out>
+            float3 inputs:camPos = (0, 0, 0)
+            float3 inputs:camPos.connect = </Root/Mat_JellyProcedural/CamPos.outputs:out>
+            float inputs:time = 0
+            float inputs:time.connect = </Root/Mat_JellyProcedural/Time.outputs:out>
+            float inputs:phase = 0
+            float inputs:phase.connect = </Root/Mat_JellyProcedural.inputs:phase>
+            color3f outputs:outColor
+            float outputs:outOpacity
+        }
+
+        def Shader "UnlitSurface" {
+            uniform token info:id = "ND_realitykit_unlit_surfaceshader"
+            bool inputs:applyPostProcessToneMap = 1
+            color3f inputs:color.connect = </Root/Mat_JellyProcedural/JellyFragFn.outputs:outColor>
+            float inputs:opacity.connect = </Root/Mat_JellyProcedural/JellyFragFn.outputs:outOpacity>
+            float inputs:opacityThreshold = 0
+            token outputs:out
+        }
+    }
+}
