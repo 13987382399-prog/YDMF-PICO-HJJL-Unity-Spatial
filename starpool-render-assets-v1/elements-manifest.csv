@@ -1,0 +1,12 @@
+文件名,元素名,尺寸,格式,是否含透明通道,来源场景
+T_Jelly_Abyss.png,水母,2048x2048,PNG-32,是,"S4;S5;S6"
+T_Fish_Abyss.png,小鱼,2048x2048,PNG-32,是,"S4;S5;S6"
+T_BigLeaf_Abyss.png,巨叶,2048x2048,PNG-32,是,"S3;S4;S5;S6"
+T_GrassTuft_Abyss.png,丛草,2048x2048,PNG-32,是,"S3;S4;S5"
+T_Crystal_Abyss.png,水晶簇,2048x2048,PNG-32,是,"S4;S5;S6"
+T_CrystalSmall_Abyss.png,小晶石（三块）,2048x2048,PNG-32,是,"S4;S5;S6"
+T_Vine_Abyss.png,荧光藤蔓,2048x2048,PNG-32,是,S3
+T_FlowerStrand_Abyss.png,垂挂花串,2048x2048,PNG-32,是,S3
+T_Lotus_Abyss.png,发光荷花,2048x2048,PNG-32,是,S3
+T_LightBeing_Abyss.png,雾状光之人形,2048x2048,PNG-32,是,S6
+T_GuideOrb_Abyss.png,引导光团（A版）,2048x2048,PNG-32,是,"S6光人色彩;独立元素"
