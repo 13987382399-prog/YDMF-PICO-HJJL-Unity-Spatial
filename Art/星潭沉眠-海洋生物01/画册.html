@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>星潭沉眠 · 潭底来客</title>
+<style>body{background:#fbf6e9;color:#164d58;margin:5% auto;width:90%;max-width:1350px;font:18px Songti SC,serif}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}button{padding:10px 16px;border-radius:28px;border:1px solid #699b99;background:none;color:inherit;cursor:pointer}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:24px}a{text-align:center;color:inherit;text-decoration:none;letter-spacing:.2em}img{width:100%;display:block;object-fit:contain;aspect-ratio:1;margin-bottom:10px;border-radius:45%}body.blue{background:#164968;color:#fff4cf}a:hover img{background:#87d8ca33}</style>
+<header><h1>星潭沉眠 · 潭底来客</h1><button onclick="document.body.classList.toggle('blue')">切换深水 / 纸色背景</button></header>
+<main></main><script>
+const names='座头鲸 黑鳍礁鲨 蝠鲼 小丑鱼 绿海龟 海马 鹿角珊瑚 海扇 海葵 鳗草 海带 海星'.split(' ')
+names.forEach((name,i)=>{
+ const link=document.createElement('a')
+ link.href=String(i+1).padStart(2,'0')+'-'+name+'.png'
+ const image=new Image()
+ image.src=link.href
+ link.append(image,name)
+ document.querySelector('main').append(link)
+})
+</script>
