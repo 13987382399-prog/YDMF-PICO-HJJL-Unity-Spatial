@@ -1,0 +1,585 @@
+{
+  "activeScenePath": "Sources/Scenes/V2Materials.usda",
+  "detail": "full",
+  "scenes": [
+    {
+      "bundlePath": "Sources/Scenes/Main.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:main:Root/IBL",
+          "name": "IBL",
+          "parentPath": "Root",
+          "path": "Root/IBL",
+          "protocolEntityId": "entity_348335862183886871",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "entityCount": 1,
+      "guid": "b68b7bc7-2255-4e6a-a0a2-9cd08a783c9e",
+      "hierarchy": [
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:main:Root/IBL",
+          "name": "IBL",
+          "path": "Root/IBL",
+          "protocolEntityId": "entity_348335862183886871",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "id": "scene:main",
+      "name": "Main",
+      "rootCount": 1,
+      "sourcePath": "Sources/Scenes/Main.usda",
+      "warnings": [],
+      "runtimeSceneKey": "Scenes/Main"
+    },
+    {
+      "bundlePath": "Sources/Scenes/V2Materials.usda",
+      "container": {
+        "appContainer": "Stage",
+        "bounded": false,
+        "contentHost": null,
+        "coordinateSystem": "right-handed, meters",
+        "editorType": "Stage",
+        "isDefault": false,
+        "showUISample": false,
+        "sizeDp": null,
+        "sizeMeters": null,
+        "source": "editor-viewport-container-settings",
+        "spaceRequirement": "FullSpace",
+        "unit": "DevicePoint",
+        "usageHint": "Use Stage for immersive unbounded 3D content."
+      },
+      "entities": [
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:v2materials:Root/Mat_UnderwaterSky",
+          "name": "Mat_UnderwaterSky",
+          "parentPath": "Root",
+          "path": "Root/Mat_UnderwaterSky",
+          "protocolEntityId": "entity_348335862183886902",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:v2materials:Root/Mat_OceanSurface",
+          "name": "Mat_OceanSurface",
+          "parentPath": "Root",
+          "path": "Root/Mat_OceanSurface",
+          "protocolEntityId": "entity_348335862183886903",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:v2materials:Root/Mat_SeabedSand",
+          "name": "Mat_SeabedSand",
+          "parentPath": "Root",
+          "path": "Root/Mat_SeabedSand",
+          "protocolEntityId": "entity_348335862183886904",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:v2materials:Root/Mat_OceanRock",
+          "name": "Mat_OceanRock",
+          "parentPath": "Root",
+          "path": "Root/Mat_OceanRock",
+          "protocolEntityId": "entity_348335862183886905",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:v2materials:Root/Mat_GodRays",
+          "name": "Mat_GodRays",
+          "parentPath": "Root",
+          "path": "Root/Mat_GodRays",
+          "protocolEntityId": "entity_348335862183886906",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:v2materials:Root/Mat_Seagrass",
+          "name": "Mat_Seagrass",
+          "parentPath": "Root",
+          "path": "Root/Mat_Seagrass",
+          "protocolEntityId": "entity_348335862183886907",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:v2materials:Root/Mat_FishProcedural",
+          "name": "Mat_FishProcedural",
+          "parentPath": "Root",
+          "path": "Root/Mat_FishProcedural",
+          "protocolEntityId": "entity_348335862183886908",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "bounds": null,
+          "components": [],
+          "entityId": "scene:v2materials:Root/Mat_JellyProcedural",
+          "name": "Mat_JellyProcedural",
+          "parentPath": "Root",
+          "path": "Root/Mat_JellyProcedural",
+          "protocolEntityId": "entity_348335862183886909",
+          "resources": {},
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "entityCount": 8,
+      "guid": "02aebdff-2e96-4157-866d-5267ce6cb6f8",
+      "hierarchy": [
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:v2materials:Root/Mat_UnderwaterSky",
+          "name": "Mat_UnderwaterSky",
+          "path": "Root/Mat_UnderwaterSky",
+          "protocolEntityId": "entity_348335862183886902",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:v2materials:Root/Mat_OceanSurface",
+          "name": "Mat_OceanSurface",
+          "path": "Root/Mat_OceanSurface",
+          "protocolEntityId": "entity_348335862183886903",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:v2materials:Root/Mat_SeabedSand",
+          "name": "Mat_SeabedSand",
+          "path": "Root/Mat_SeabedSand",
+          "protocolEntityId": "entity_348335862183886904",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:v2materials:Root/Mat_OceanRock",
+          "name": "Mat_OceanRock",
+          "path": "Root/Mat_OceanRock",
+          "protocolEntityId": "entity_348335862183886905",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:v2materials:Root/Mat_GodRays",
+          "name": "Mat_GodRays",
+          "path": "Root/Mat_GodRays",
+          "protocolEntityId": "entity_348335862183886906",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:v2materials:Root/Mat_Seagrass",
+          "name": "Mat_Seagrass",
+          "path": "Root/Mat_Seagrass",
+          "protocolEntityId": "entity_348335862183886907",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:v2materials:Root/Mat_FishProcedural",
+          "name": "Mat_FishProcedural",
+          "path": "Root/Mat_FishProcedural",
+          "protocolEntityId": "entity_348335862183886908",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        },
+        {
+          "active": true,
+          "children": [],
+          "entityId": "scene:v2materials:Root/Mat_JellyProcedural",
+          "name": "Mat_JellyProcedural",
+          "path": "Root/Mat_JellyProcedural",
+          "protocolEntityId": "entity_348335862183886909",
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "type": "Entity"
+        }
+      ],
+      "id": "scene:v2materials",
+      "name": "V2Materials",
+      "rootCount": 8,
+      "sourcePath": "Sources/Scenes/V2Materials.usda",
+      "warnings": [],
+      "runtimeSceneKey": "Scenes/V2Materials"
+    }
+  ],
+  "schemaVersion": "0.1",
+  "scope": "bundle_scenes",
+  "source": "pack_editor_bundle",
+  "sourceTool": "export_bundle_scene_manifest",
+  "warnings": [],
+  "runtimeSceneRoot": "Sources"
+}

@@ -1,0 +1,2 @@
+279afa5e8717aa049d06463474bd44cf1e8640ff7d0e65f500642c506abff683  StarPool-Shore-S6-preview28.apk
+583dbfae883787e1da97ed9cd9c1f5ac172dc5d7df8d67cc47374fd1bf572121  starpool-render-assets-v1.zip
