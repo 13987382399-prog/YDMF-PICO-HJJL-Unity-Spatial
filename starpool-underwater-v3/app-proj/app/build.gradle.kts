@@ -20,6 +20,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            providers.gradleProperty("directorSuffix").orNull?.let { applicationIdSuffix = "." + it }
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

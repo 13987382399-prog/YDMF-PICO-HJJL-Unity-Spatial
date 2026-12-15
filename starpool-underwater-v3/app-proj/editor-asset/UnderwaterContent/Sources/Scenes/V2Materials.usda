@@ -34,7 +34,7 @@ def Xform "Root"
             string inputs:space = "world"
             float3 outputs:out
         }
-        def NodeGraph "SkyFn" (
+        def NodeGraph "SkyFn_5077f32fd2e5" (
             customData = {
                 bool isCustomFunction = 1
             }
@@ -55,7 +55,7 @@ def Xform "Root"
         def Shader "UnlitSurface" {
             uniform token info:id = "ND_realitykit_unlit_surfaceshader"
             bool inputs:applyPostProcessToneMap = 1
-            color3f inputs:color.connect = </Root/Mat_UnderwaterSky/SkyFn.outputs:outColor>
+            color3f inputs:color.connect = </Root/Mat_UnderwaterSky/SkyFn_5077f32fd2e5.outputs:outColor>
             float inputs:opacity = 1
             float inputs:opacityThreshold = 0
             token outputs:out
@@ -87,7 +87,7 @@ def Xform "Root"
             uniform token info:id = "ND_time_float"
             float outputs:out
         }
-        def NodeGraph "OceanVertFn" (
+        def NodeGraph "OceanVertFn_5077f32fd2e5" (
             customData = {
                 bool isCustomFunction = 1
             }
@@ -107,10 +107,10 @@ def Xform "Root"
 
         def Shader "GeometryModifier" {
             uniform token info:id = "ND_realitykit_geometrymodifier_2_0_vertexshader"
-            float3 inputs:modelPositionOffset.connect = </Root/Mat_OceanSurface/OceanVertFn.outputs:outOffset>
+            float3 inputs:modelPositionOffset.connect = </Root/Mat_OceanSurface/OceanVertFn_5077f32fd2e5.outputs:outOffset>
             token outputs:out
         }
-        def NodeGraph "OceanFragFn" (
+        def NodeGraph "OceanFragFn_5077f32fd2e5" (
             customData = {
                 bool isCustomFunction = 1
             }
@@ -133,7 +133,7 @@ def Xform "Root"
         def Shader "UnlitSurface" {
             uniform token info:id = "ND_realitykit_unlit_surfaceshader"
             bool inputs:applyPostProcessToneMap = 1
-            color3f inputs:color.connect = </Root/Mat_OceanSurface/OceanFragFn.outputs:outColor>
+            color3f inputs:color.connect = </Root/Mat_OceanSurface/OceanFragFn_5077f32fd2e5.outputs:outColor>
             float inputs:opacity = 1
             float inputs:opacityThreshold = 0
             token outputs:out
@@ -153,6 +153,16 @@ def Xform "Root"
         token outputs:mtlx:surface.connect = </Root/Mat_SeabedSand/UnlitSurface.outputs:out>
         token outputs:realitykit:vertex
 
+        def Shader "UV1" {
+            uniform token info:id = "ND_texcoord_vector2"
+            int inputs:index = 1
+            float2 outputs:out
+        }
+        def Shader "LocalPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "object"
+            float3 outputs:out
+        }
         def Shader "WorldPos" {
             uniform token info:id = "ND_position_vector3"
             string inputs:space = "world"
@@ -172,17 +182,21 @@ def Xform "Root"
             uniform token info:id = "ND_time_float"
             float outputs:out
         }
-        def NodeGraph "SandFragFn" (
+        def NodeGraph "SandFragFn_a58ba04775b0" (
             customData = {
                 bool isCustomFunction = 1
             }
         )
         {
-            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:causticsEnabled", "outputs:outColor"]
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv1", "inputs:localPos", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:causticsEnabled", "outputs:outColor"]
             string inputs:functionName = "v3SeabedSandFrag"
             string inputs:functionName.connect = None
             asset inputs:sourceFile = @../Assets/Shaders/v3/v3_seabed.glsl@
             asset inputs:sourceFile.connect = None
+            float2 inputs:uv1 = (1.0, 0.0)
+            float2 inputs:uv1.connect = </Root/Mat_SeabedSand/UV1.outputs:out>
+            float3 inputs:localPos = (0, 0, 0)
+            float3 inputs:localPos.connect = </Root/Mat_SeabedSand/LocalPos.outputs:out>
             float3 inputs:worldPos = (0, 0, 0)
             float3 inputs:worldPos.connect = </Root/Mat_SeabedSand/WorldPos.outputs:out>
             float3 inputs:worldNormal = (0, 1, 0)
@@ -199,7 +213,7 @@ def Xform "Root"
         def Shader "UnlitSurface" {
             uniform token info:id = "ND_realitykit_unlit_surfaceshader"
             bool inputs:applyPostProcessToneMap = 1
-            color3f inputs:color.connect = </Root/Mat_SeabedSand/SandFragFn.outputs:outColor>
+            color3f inputs:color.connect = </Root/Mat_SeabedSand/SandFragFn_a58ba04775b0.outputs:outColor>
             float inputs:opacity = 1
             float inputs:opacityThreshold = 0
             token outputs:out
@@ -224,6 +238,11 @@ def Xform "Root"
             int inputs:index = 1
             float2 outputs:out
         }
+        def Shader "LocalPos" {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "object"
+            float3 outputs:out
+        }
         def Shader "WorldPos" {
             uniform token info:id = "ND_position_vector3"
             string inputs:space = "world"
@@ -243,19 +262,21 @@ def Xform "Root"
             uniform token info:id = "ND_time_float"
             float outputs:out
         }
-        def NodeGraph "RockFragFn" (
+        def NodeGraph "RockFragFn_1d89bc15d5a6" (
             customData = {
                 bool isCustomFunction = 1
             }
         )
         {
-            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv1", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:causticsEnabled", "outputs:outColor"]
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv1", "inputs:localPos", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:causticsEnabled", "outputs:outColor"]
             string inputs:functionName = "v3OceanRockFrag"
             string inputs:functionName.connect = None
             asset inputs:sourceFile = @../Assets/Shaders/v3/v3_rock.glsl@
             asset inputs:sourceFile.connect = None
             float2 inputs:uv1 = (0.5, 1.0)
             float2 inputs:uv1.connect = </Root/Mat_OceanRock/UV1.outputs:out>
+            float3 inputs:localPos = (0, 0, 0)
+            float3 inputs:localPos.connect = </Root/Mat_OceanRock/LocalPos.outputs:out>
             float3 inputs:worldPos = (0, 0, 0)
             float3 inputs:worldPos.connect = </Root/Mat_OceanRock/WorldPos.outputs:out>
             float3 inputs:worldNormal = (0, 1, 0)
@@ -272,7 +293,7 @@ def Xform "Root"
         def Shader "UnlitSurface" {
             uniform token info:id = "ND_realitykit_unlit_surfaceshader"
             bool inputs:applyPostProcessToneMap = 1
-            color3f inputs:color.connect = </Root/Mat_OceanRock/RockFragFn.outputs:outColor>
+            color3f inputs:color.connect = </Root/Mat_OceanRock/RockFragFn_1d89bc15d5a6.outputs:outColor>
             float inputs:opacity = 1
             float inputs:opacityThreshold = 0
             token outputs:out
@@ -314,7 +335,7 @@ def Xform "Root"
             uniform token info:id = "ND_time_float"
             float outputs:out
         }
-        def NodeGraph "GodRayFragFn" (
+        def NodeGraph "GodRayFragFn_4bdf96b54b1b" (
             customData = {
                 bool isCustomFunction = 1
             }
@@ -323,7 +344,7 @@ def Xform "Root"
             reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "outputs:outColor"]
             string inputs:functionName = "v3GodRaysFrag"
             string inputs:functionName.connect = None
-            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_water.glsl@
+            asset inputs:sourceFile = @../Assets/Shaders/v3/v3_godrays.glsl@
             asset inputs:sourceFile.connect = None
             float2 inputs:uv = (0, 0)
             float2 inputs:uv.connect = </Root/Mat_GodRays/UV0.outputs:out>
@@ -341,7 +362,7 @@ def Xform "Root"
         def Shader "UnlitSurface" {
             uniform token info:id = "ND_realitykit_unlit_surfaceshader"
             bool inputs:applyPostProcessToneMap = 1
-            color3f inputs:color.connect = </Root/Mat_GodRays/GodRayFragFn.outputs:outColor>
+            color3f inputs:color.connect = </Root/Mat_GodRays/GodRayFragFn_4bdf96b54b1b.outputs:outColor>
             float inputs:opacity = 1
             float inputs:opacityThreshold = 0
             token outputs:out
@@ -390,7 +411,7 @@ def Xform "Root"
             uniform token info:id = "ND_time_float"
             float outputs:out
         }
-        def NodeGraph "SeagrassVertFn" (
+        def NodeGraph "SeagrassVertFn_4d3dc9623bf7" (
             customData = {
                 bool isCustomFunction = 1
             }
@@ -414,10 +435,10 @@ def Xform "Root"
 
         def Shader "GeometryModifier" {
             uniform token info:id = "ND_realitykit_geometrymodifier_2_0_vertexshader"
-            float3 inputs:modelPositionOffset.connect = </Root/Mat_Seagrass/SeagrassVertFn.outputs:outOffset>
+            float3 inputs:modelPositionOffset.connect = </Root/Mat_Seagrass/SeagrassVertFn_4d3dc9623bf7.outputs:outOffset>
             token outputs:out
         }
-        def NodeGraph "SeagrassFragFn" (
+        def NodeGraph "SeagrassFragFn_4d3dc9623bf7" (
             customData = {
                 bool isCustomFunction = 1
             }
@@ -448,7 +469,7 @@ def Xform "Root"
         def Shader "UnlitSurface" {
             uniform token info:id = "ND_realitykit_unlit_surfaceshader"
             bool inputs:applyPostProcessToneMap = 1
-            color3f inputs:color.connect = </Root/Mat_Seagrass/SeagrassFragFn.outputs:outColor>
+            color3f inputs:color.connect = </Root/Mat_Seagrass/SeagrassFragFn_4d3dc9623bf7.outputs:outColor>
             float inputs:opacity = 1
             float inputs:opacityThreshold = 0
             token outputs:out
@@ -505,7 +526,7 @@ def Xform "Root"
             uniform token info:id = "ND_time_float"
             float outputs:out
         }
-        def NodeGraph "FishVertFn" (
+        def NodeGraph "FishVertFn_27f94d6f90e9" (
             customData = {
                 bool isCustomFunction = 1
             }
@@ -535,10 +556,10 @@ def Xform "Root"
 
         def Shader "GeometryModifier" {
             uniform token info:id = "ND_realitykit_geometrymodifier_2_0_vertexshader"
-            float3 inputs:modelPositionOffset.connect = </Root/Mat_FishProcedural/FishVertFn.outputs:outOffset>
+            float3 inputs:modelPositionOffset.connect = </Root/Mat_FishProcedural/FishVertFn_27f94d6f90e9.outputs:outOffset>
             token outputs:out
         }
-        def NodeGraph "FishFragFn" (
+        def NodeGraph "FishFragFn_27f94d6f90e9" (
             customData = {
                 bool isCustomFunction = 1
             }
@@ -569,7 +590,7 @@ def Xform "Root"
         def Shader "UnlitSurface" {
             uniform token info:id = "ND_realitykit_unlit_surfaceshader"
             bool inputs:applyPostProcessToneMap = 1
-            color3f inputs:color.connect = </Root/Mat_FishProcedural/FishFragFn.outputs:outColor>
+            color3f inputs:color.connect = </Root/Mat_FishProcedural/FishFragFn_27f94d6f90e9.outputs:outColor>
             float inputs:opacity = 1
             float inputs:opacityThreshold = 0
             token outputs:out
@@ -585,6 +606,7 @@ def Xform "Root"
     )
     {
         float inputs:phase = 0.0
+        float inputs:reactionEnabled = 1.0
 
         token outputs:mtlx:surface.connect = </Root/Mat_JellyProcedural/UnlitSurface.outputs:out>
         token outputs:realitykit:vertex.connect = </Root/Mat_JellyProcedural/GeometryModifier.outputs:out>
@@ -623,7 +645,7 @@ def Xform "Root"
             uniform token info:id = "ND_time_float"
             float outputs:out
         }
-        def NodeGraph "JellyVertFn" (
+        def NodeGraph "JellyVertFn_3e460de7f560" (
             customData = {
                 bool isCustomFunction = 1
             }
@@ -651,16 +673,16 @@ def Xform "Root"
 
         def Shader "GeometryModifier" {
             uniform token info:id = "ND_realitykit_geometrymodifier_2_0_vertexshader"
-            float3 inputs:modelPositionOffset.connect = </Root/Mat_JellyProcedural/JellyVertFn.outputs:outOffset>
+            float3 inputs:modelPositionOffset.connect = </Root/Mat_JellyProcedural/JellyVertFn_3e460de7f560.outputs:outOffset>
             token outputs:out
         }
-        def NodeGraph "JellyFragFn" (
+        def NodeGraph "JellyFragFn_3e460de7f560" (
             customData = {
                 bool isCustomFunction = 1
             }
         )
         {
-            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv0", "inputs:uv1", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:phase", "outputs:outColor", "outputs:outOpacity"]
+            reorder properties = ["inputs:sourceFile", "inputs:functionName", "inputs:uv0", "inputs:uv1", "inputs:worldPos", "inputs:worldNormal", "inputs:camPos", "inputs:time", "inputs:phase", "inputs:reactionEnabled", "outputs:outColor", "outputs:outOpacity"]
             string inputs:functionName = "v3JellyFrag"
             string inputs:functionName.connect = None
             asset inputs:sourceFile = @../Assets/Shaders/v3/v3_jellyfish.glsl@
@@ -679,6 +701,8 @@ def Xform "Root"
             float inputs:time.connect = </Root/Mat_JellyProcedural/Time.outputs:out>
             float inputs:phase = 0
             float inputs:phase.connect = </Root/Mat_JellyProcedural.inputs:phase>
+            float inputs:reactionEnabled = 1
+            float inputs:reactionEnabled.connect = </Root/Mat_JellyProcedural.inputs:reactionEnabled>
             color3f outputs:outColor
             float outputs:outOpacity
         }
@@ -686,8 +710,8 @@ def Xform "Root"
         def Shader "UnlitSurface" {
             uniform token info:id = "ND_realitykit_unlit_surfaceshader"
             bool inputs:applyPostProcessToneMap = 1
-            color3f inputs:color.connect = </Root/Mat_JellyProcedural/JellyFragFn.outputs:outColor>
-            float inputs:opacity.connect = </Root/Mat_JellyProcedural/JellyFragFn.outputs:outOpacity>
+            color3f inputs:color.connect = </Root/Mat_JellyProcedural/JellyFragFn_3e460de7f560.outputs:outColor>
+            float inputs:opacity.connect = </Root/Mat_JellyProcedural/JellyFragFn_3e460de7f560.outputs:outOpacity>
             float inputs:opacityThreshold = 0
             token outputs:out
         }

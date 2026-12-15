@@ -1,8 +1,21 @@
 # Underwater World V3 · 星潭沉眠程序化水下空间
 
-> **包名**：`com.yidianmofa.starpool.underwater`  
-> **运行平台**：PICO OS 6（Spatial SDK 6.2 / 6.3）· PICO Emulator 6.3  
-> **渲染管线**：Blender 5.3 程序化几何生成 + Filament ShaderGraphMaterial 自定义 GLSL ES 3.0 + 独立 LookDev 8 项视觉质检闭环
+> **包名**：`com.yidianmofa.starpool.underwater.sea03`（双场景整合版 `v15b_living_ocean`）  
+> **运行平台**：PICO OS 6（Spatial SDK 6.3）· PICO Emulator 6.3  
+> **渲染管线**：Blender / Python 程序化生物与环境网格 + Filament ShaderGraphMaterial 自定义 GLSL ES 3.0 + 36 项 JVM 单元测试
+
+---
+
+## 最新里程碑：v15b Living Ocean 双场景整合体验
+
+- **双场景即时启动与后台预加载**：`浅滩微光 (SHALLOW_REEF)` 并发协程先行秒开（模拟器首场景约 2s 就绪），`深水溯游 (DEEP_OCEAN)` 静默后台异步加载与 `Entity.clone()` 实例化复用。
+- **12 骨骼原生座头鲸动作重制**（[rig_whale15.py](tools/v15b_living_ocean/rig_whale15.py)）：纠偏棘突弯曲、展平双叶尾鳍并重构 5 秒无缝循环胸尾鳍相位延迟动画。
+- **《黑神话：悟空》风流动引路金丝**（[wisp15.py](tools/v15b_living_ocean/wisp15.py) + `v3_godrays.glsl`）：浅滩与深海双轨三维丝带随流轻拂，呈虚实渐变光束引领穿门与探索。
+- **相机距离光学景深抽焦**（[optics.glsl](tools/v15b_living_ocean/optics.glsl)）：近景岩石/珊瑚/鱼群保持高频细节与焦散锐度，中远景随玩家靠近实时“抽焦变实”、远离柔化虚化。
+- **近景海洋生物交互**：支持前景银鱼捕捉/拖拽伴游/散逃、蝠鲼俯冲、座头鲸鸣与海龟响应反馈及漂浮提示徽章。
+- **极简半透明毛玻璃胶囊 UI & 全新 PICO 3D 分层图标**：贴合 PICO OS 6 中央视区下缘的分段切换与圆形功能按钮，并附带 `icon_3d_layer_0/1` 与 `ic_spatial_launcher`。
+- **坂本龙一 × 久石让质感双轨配乐**：由 Suno V5 生成浅滩与深海两段纯音乐，经 [import_bgm15.py](tools/v15b_living_ocean/import_bgm15.py) 做 4 秒等功率正交交叉循环与 `-16 LUFS` 响度统一，支持场景切换动态交叉混音。
+- **实机验证证据**：见 `evidence/v15b_living_ocean/`（含 `01-entry.jpg` ~ `04-reset.jpg`、`whale-rig-check.png`、`ic_spatial_launcher.png`、`runtime.log`）。
 
 ---
 

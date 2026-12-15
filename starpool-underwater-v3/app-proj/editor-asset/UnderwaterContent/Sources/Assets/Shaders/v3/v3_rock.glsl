@@ -1,124 +1,178 @@
-// =============================================================================
-// TASK 03 (V3.4) — Crisp Non-Plastic Multi-Scale Eroded Coastal Rock Shader
-// Fixes from Round-4 Visual QA Test 5:
-//   - 2.5x higher-frequency crisp triplanar mineral speckles & sharp micro-normal on steep faces
-//     (completely eliminates soft/clay front face on right boulder!)
-//   - Slightly darker/cooler limestone base (-18% value) so golden caustic ribbons pop crisply
-//     across BOTH left and right boulder crowns without washing out!
-//   - Sharp crevice detail instead of soft airbrushed dark cavities + smooth sand-burial base skirt!
-// =============================================================================
 #include "v3_common.glsl"
-
-float v3StoneGrain2D(vec2 p) {
-    mat2 r1 = mat2(0.80, 0.60, -0.60, 0.80);
-    mat2 r2 = mat2(0.52, -0.85, 0.85, 0.52);
-    float a = uwNoise2D(r1 * p * 32.0 + vec2(1.3, 4.7));
-    float b = uwNoise2D(r2 * p * 86.0 + vec2(9.1, 2.3));
-    float c = uwNoise2D(r1 * p * 185.0 + vec2(17.4, 8.9));
-    return smoothstep(0.18, 0.82, a) * 0.36 + b * 0.38 + c * 0.26;
-}
-
-float v3RockMicroHeight(vec3 p, vec3 bw) {
-    float hx = v3StoneGrain2D(p.yz);
-    float hy = v3StoneGrain2D(p.xz);
-    float hz = v3StoneGrain2D(p.xy);
-    return hx * bw.x + hy * bw.y + hz * bw.z;
-}
-
-void v3OceanRockFrag(
-    vec2 uv1,
-    vec3 worldPos,
-    vec3 worldNormal,
-    vec3 camPos,
-    float time,
-    float causticsEnabled,
-    out vec3 outColor
-) {
-    vec3 N = normalize(worldNormal);
-    vec3 V = normalize(camPos - worldPos);
-    vec3 sunD = uwSunDir();
-    float dist = length(worldPos - camPos);
-
-    float hLocal = clamp(uv1.x, 0.0, 1.0);
-    // Lift geometric crevice floor to 0.56 so large soft cavities never read like airbrushed dark smudges
-    float geomCreviceAO = clamp(0.28 + 0.72 * uv1.y, 0.56, 1.0);
-
-    vec3 bw = pow(abs(N), vec3(6.0));
-    bw /= max(bw.x + bw.y + bw.z, 0.0001);
-
-    // 1. CRISP HIGH-FREQUENCY TRIPLANAR STONE MICRO-NORMAL (matches adjacent granular sand crispness!)
-    float detailFade = exp(-dist * 0.14);
-    float eps = 0.0038;
-    float h0 = v3RockMicroHeight(worldPos, bw);
-    float hx = v3RockMicroHeight(worldPos + vec3(eps, 0.0, 0.0), bw) - h0;
-    float hy = v3RockMicroHeight(worldPos + vec3(0.0, eps, 0.0), bw) - h0;
-    float hz = v3RockMicroHeight(worldPos + vec3(0.0, 0.0, eps), bw) - h0;
-    vec3 nPert = vec3(-hx, -hy, -hz) * 2.15 * detailFade;
-    vec3 Nf = normalize(N + nPert);
-
-    // 2. BALANCED COASTAL GRANITE / WEATHERED LIMESTONE ALBEDO (leaves headroom for crisp golden caustics!)
-    float nMacro = uwFbm3D(worldPos * 2.1);
-    float nRidge = uwRidged3D(worldPos * 4.8 + vec3(4.1, 1.7, 8.3));
-    float strata = 0.5 + 0.5 * sin(worldPos.y * 16.0 + nMacro * 3.8 + worldPos.x * 2.2);
-
-    vec3 rockDark = vec3(0.140, 0.185, 0.200);
-    vec3 rockGrey = vec3(0.320, 0.345, 0.335);
-    vec3 rockWarm = vec3(0.490, 0.435, 0.330);  // -18% toned down so caustics read razor-clear on crown!
-    vec3 baseCol = mix(rockDark, rockGrey, smoothstep(0.22, 0.72, nMacro));
-    baseCol = mix(baseCol, rockWarm, smoothstep(0.38, 0.78, strata * 0.50 + nRidge * 0.50) * 0.62);
-
-    // Crisp salt-and-pepper mineral speckles across ALL faces (steep & top alike!)
-    float grainFade = exp(-dist * 0.16);
-    mat2 rm = mat2(0.76, 0.65, -0.65, 0.76);
-    float mA = uwNoise2D(rm * worldPos.yz * 135.0) * bw.x + uwNoise2D(rm * worldPos.xz * 135.0) * bw.y + uwNoise2D(rm * worldPos.xy * 135.0) * bw.z;
-    float mB = uwNoise2D(rm * worldPos.yz * 265.0 + 7.1) * bw.x + uwNoise2D(rm * worldPos.xz * 265.0 + 7.1) * bw.y + uwNoise2D(rm * worldPos.xy * 265.0 + 7.1) * bw.z;
-    float darkPit     = smoothstep(0.64, 0.84, mA) * 0.48 * grainFade;
-    float whiteQuartz = smoothstep(0.68, 0.88, mB) * 0.44 * grainFade;
-    baseCol *= (0.72 + 0.56 * h0 * grainFade);
-    baseCol -= vec3(darkPit * 0.28);
-    baseCol += vec3(whiteQuartz * 0.28, whiteQuartz * 0.26, whiteQuartz * 0.20);
-
-    // 3. ORGANIC MARINE ALGAE PATCHES ON UPWARD FACES
-    float algaeMacro = uwFbm3D(worldPos * 3.4 + vec3(6.4, 2.1, 9.5));
-    float algaePatch = smoothstep(0.42, 0.76, N.y) * smoothstep(0.46, 0.66, algaeMacro + (mA - 0.5) * 0.28) * smoothstep(0.30, 0.56, hLocal);
-    vec3 algaeDark = vec3(0.09, 0.24, 0.10);
-    vec3 algaeSun  = vec3(0.28, 0.44, 0.14);
-    vec3 algaeCol  = mix(algaeDark, algaeSun, smoothstep(0.30, 0.78, nRidge));
-    baseCol = mix(baseCol, algaeCol, algaePatch * 0.72);
-
-    // 4. SOFT SAND-BURIAL SKIRT & GROUNDED CONTACT AO
-    float noiseSkirt = (nMacro - 0.5) * 0.12;
-    float sandCollar = 1.0 - smoothstep(0.16, 0.46, hLocal + noiseSkirt);
-    vec3 sandGrainCol = vec3(0.66, 0.58, 0.41) * (0.84 + 0.32 * mA);
-    baseCol = mix(baseCol, sandGrainCol, sandCollar * 0.85);
-
-    float contactAO = 0.38 + 0.62 * smoothstep(0.08, 0.42, hLocal);
-    float crackAO   = 0.66 + 0.34 * smoothstep(0.18, 0.68, nRidge);
-    float totalAO   = geomCreviceAO * contactAO * crackAO;
-
-    // 5. ROUGHNESS SEPARATION (wet bare stone highlights vs matte moss & sandy collar)
-    float ridgePolish = smoothstep(0.40, 0.82, nRidge) * (1.0 - algaePatch) * (1.0 - sandCollar);
-    float roughness = clamp(0.74 - 0.46 * ridgePolish + 0.22 * algaePatch + 0.20 * sandCollar, 0.24, 0.96);
-    float specPower = mix(84.0, 8.0, roughness);
-    float specStrength = (1.0 - roughness) * 0.50 * (1.0 - algaePatch * 0.90) * (1.0 - sandCollar * 0.88);
-
-    float nDotL = max(dot(Nf, sunD), 0.0);
-    vec3 H = normalize(sunD + V);
-    float wetSpec = pow(max(dot(Nf, H), 0.0), specPower) * specStrength;
-
-    vec3 ambCool = vec3(0.12, 0.38, 0.46);
-    vec3 sunWarm = vec3(1.16, 1.02, 0.74);
-    vec3 lit = baseCol * (ambCool * 0.88 + sunWarm * nDotL * 1.04) * totalAO;
-    lit += vec3(0.95, 0.97, 0.88) * wetSpec * totalAO;
-
-    // 6. RAZOR-CRISP WARM GOLDEN CAUSTICS DRAPING ACROSS BOTH LEFT & RIGHT BOULDER CROWNS!
-    if (causticsEnabled > 0.5) {
-        vec3 Ncaust = normalize(mix(N, Nf, 0.12));
-        float caust = uwSampleCaustics(worldPos, Ncaust, time);
-        float topMask = smoothstep(-0.08, 0.55, N.y);
-        lit += vec3(1.95, 1.42, 0.38) * caust * (0.35 + 0.90 * topMask) * 1.25 * (0.60 + 0.40 * contactAO) * (1.0 - algaePatch * 0.22);
+void v3OceanRockFrag(vec2 uv1, vec3 localPos, vec3 worldPos, vec3 worldNormal, vec3 camPos, float time, float causticsEnabled, out vec3 outColor){
+    vec3 p=localPos;
+    vec3 N=normalize(worldNormal);
+    vec3 V=normalize(camPos-worldPos);
+    if(dot(N,V)<0.) N=-N;
+    vec3 l=normalize(vec3(-.52,.8,-.30));
+    float vary=uv1.y;
+    float openness=clamp(uv1.x,0.,1.);
+    vec2 xy=vec2(p.x+.57*p.z,p.y+.33*p.x-.69*p.z);
+    vec3 w=abs(N);
+    w=pow(w,vec3(4.));
+    w/=max(.001,w.x+w.y+w.z);
+    
+    float grain=dot(w,vec3(uwNoise2D(p.zy*98.),uwNoise2D(p.xz*118.),uwNoise2D(p.xy*121.)));
+    float salt=dot(w,vec3(uwNoise2D(p.zy*38.),uwNoise2D(p.xz*42.),uwNoise2D(p.xy*40.)));
+    float rock=uwNoise3D(p*5.2);
+    float fold=uwNoise3D(p*1.45);
+    float fissure=uwNoise3D(p*vec3(11.,19.,8.)+.28*salt+.4*rock);
+    float secondary=1.-smoothstep(.008,.043,abs(rock*.39+fold*.61-.47+(fissure-.45)*.19));
+    float vein=uwNoise2D(vec2(xy.x*6.,(p.y+.19*p.x+.126*p.z)*28.)+rock*1.7);
+    float abrasion=abs(rock-.5);
+    float lines=1.-smoothstep(.005,.09,abs(fold+rock*.26-.62));
+    float fineScale=.26+.74*s3FocusSharp(worldPos,camPos);
+    float occl=(.19+.81*openness)*(.65+(.20*grain+.22*salt+.24*vein-.095*lines+.24*fissure-.14*secondary)*fineScale);
+    vec3 n=normalize(N+(vec3(salt-.5,grain-.5,vein-.5)*.283+vec3(.06,-.16,.08)*(fissure-.5))*fineScale);
+    float up=smoothstep(.03,.99,n.y);
+    float top=max(dot(n,l),0.);
+    float sky=smoothstep(.00,.78,dot(n,normalize(vec3(.71,.58,.14))));
+    float remote=smoothstep(8.,15.,length(worldPos-camPos));
+    float solar=s3Sun(p,time);
+    float crest=s3Foam(p,time);
+    float deepK=smoothstep(3.5,7.3,length(p));
+    vec3 stone=mix(vec3(.011,.015,.020),vec3(.026,.034,.046),.52*vary+.48*fold);
+    stone+=vec3(.006,.012,.019)*sky+vec3(.017,.022,.034)*up;
+    stone+=vec3(.004,.036,.054)*deepK*(.43+top)*(.59+.35*rock);
+    float growth=smoothstep(.53,.74,.43*rock+.36*fold+.21*salt)*up;
+    stone=mix(stone,vec3(.047,.108,.039),.68*growth);
+    float rim=pow(1.-clamp(dot(n,V),0.,1.),3.);
+    float sheen=pow(max(dot(n,normalize(l+V)),0.),44.);
+    float warm=(.018*top*deepK+solar*causticsEnabled*(.11+.88*top)*(.22+1.03*crest)*(.61+.75*fissure))*(.65+.4*fold+.28*rock);
+    stone+=vec3(2.12,1.12,.103)*warm;
+    stone+=vec3(.30,.53,.84)*(.17*sheen+.066*rim*up)*(.24+top);
+    stone+=vec3(.021,.029,.036)*smoothstep(.70,.85,salt)*smoothstep(.59,.81,grain);
+    stone+=vec3(.21,.095,.025)*pow(max(dot(n,normalize(vec3(.7,.1,.4))),0.),6.)*solar;
+    vec3 target=p-vec3(1.042,1.99,-9.22);
+    stone+=vec3(.29,.16,.035)*exp(-dot(target,target)*2.32)*up;
+    float detailScale=.32+.68*s3FocusSharp(worldPos,camPos);
+    float fineCrack=1.-smoothstep(.003,.016,abs(fold+.24*rock+.036*fissure-.617));
+    stone*=1.-.17*fineCrack*detailScale;
+    float cut=dot(p,normalize(vec3(.343,.90,.137)))+(.047*rock+.011*salt+.007*grain);
+    float stratum=abs(fract(cut*3.1+.34*fold)-.5);
+    float schist=1.-smoothstep(.012,.049,stratum);
+    float cleavage=abs(fract(cut*19.+.33*fold)-.5);
+    float chip=(1.-smoothstep(.012,.061,cleavage))*smoothstep(.34,.63,fold+.2*vein);
+    stone*=1.-(.18*schist+.20*chip)*detailScale;
+    float mica=smoothstep(.46,.81,.33*grain+.27*salt+.16*vein+.24*fissure);
+    float veinLight=pow(max(0.,dot(n,normalize(vec3(.17,.72,-.40)+V))),11.);
+    stone+=vec3(.068,.112,.19)*(.11*schist+.12*chip+.14*mica)*(.13+1.1*veinLight+.55*up)*detailScale;
+    vec3 dustKey=vec3(.063,.058,.039)*smoothstep(.52,.77,grain)*smoothstep(.34,.81,fissure);
+    float calcite=smoothstep(.60,.77,uwNoise3D(p*6.55)*.50+.17*salt+.33*rock);
+    stone+=dustKey*(.22+calcite)*(.24+.76*sky);
+    float edge=smoothstep(.22,.84,openness)*up*up;
+    float summit=smoothstep(1.20,1.78,p.y);
+    float distanceFront=1.-smoothstep(4.,5.8,-p.z);
+    float falloff=exp(-s3Sq((p.x+2.18)*1.45)-s3Sq((p.z+3.74)*1.1));
+    stone+=vec3(.077,.141,.23)*falloff*(.26+.69*veinLight)*edge*(.56+.25*mica);
+    float surfGlint=pow(max(dot(n,normalize(vec3(.18,.95,-.25)+V)),0.),27.);
+    stone+=vec3(.715,.808,.967)*surfGlint*distanceFront*(.017+.033*mica)*summit;
+    float bounceBench=exp(-s3Sq((p.x-.56)*1.25)-s3Sq((p.z+5.97)*1.61)-s3Sq((p.y-.65)*1.18));
+    stone+=vec3(.191,.120,.026)*bounceBench*(.19+.34*mica+.41*rock)*max(0.,.66*sky+.46*n.z);
+    float goldenLip=exp(-s3Sq((p.x+1.61)*1.62)-s3Sq((p.z+4.34)*1.8)-s3Sq((p.y-1.59)*3.8));
+    stone+=vec3(.46,.34,.203)*goldenLip*up*up*(.32+.42*crest);
+    stone*=occl*(.68+.33*vary+.22*rock-.25*abrasion);
+    stone*=mix(vec3(1.),vec3(.67,.72,.83),distanceFront);
+    // Fresnel is restricted to a few grazing cuts, not a shiny whole boulder.
+    float blade=pow(max(0.,dot(n,normalize(vec3(.45,.75,-.48)+V))),9.);
+    float stria=.35+.23*grain+.27*vein+.15*salt;
+    float jaw=exp(-s3Sq((p.x+1.48)*1.82)-s3Sq((p.z+3.51)*1.62));
+    float slit=exp(-s3Sq((cut-.71)*4.03));
+    float moon=distanceFront*(.12+1.43*jaw+.38*slit);
+    stone+=vec3(.073,.149,.221)*moon*(.13+.87*blade)*stria*openness*(.25+.75*up);
+    float lip=exp(-s3Sq((p.x+1.58)*1.79)-s3Sq((p.y-1.78)*9.11)-s3Sq((p.z+4.2)*1.6));
+    stone+=vec3(.97,.64,.263)*lip*stria*up*up;
+    float fissureReturn=exp(-s3Sq((p.x+.45)*.59)-s3Sq((p.z+5.4)*1.03));
+    stone+=vec3(.013,.038,.053)*fissureReturn*smoothstep(-.5,.44,n.y);
+    float silt=exp(-s3Sq((p.x+1.71)*1.73)-s3Sq((p.z+3.26)*2.01)-s3Sq((p.y-1.04)*2.13));
+    stone+=vec3(.014,.016,.013)*silt;
+    float ring=s6Shoal(p);
+    // Distinguish the cool osculating ridges from the back-lit shallows without other suns.
+    float lee=s6Scatter(p);
+    float blue=smoothstep(1.7,4.6,p.x);
+    float rocklip=(.27+.73*top)*(.17+.83*up)*openness*(.41+.41*fold+.29*vein);
+    vec3 sideStone=stone*(.82+.18*up);
+    sideStone+=vec3(.139,.175,.113)*lee*rocklip*(.73+.87*crest);
+    sideStone+=vec3(.038,.134,.171)*blue*rocklip*(.64+.58*crest);
+    sideStone+=vec3(.024,.077,.101)*rocklip*(.32+.52*fold+.19*vein);
+    sideStone+=vec3(.047,.131,.14)*lee*sky*openness*.49;
+    float leeward=smoothstep(1.18,3.14,p.z);
+    float shore=exp(-s3Sq((p.x+2.85)*.41)-s3Sq((p.z-5.4)*.44));
+    float chamfer=pow(max(0.,dot(n,normalize(vec3(-.52,.67,.66)))),1.6);
+    float returnKey=(.09+.91*chamfer)*(.34+.66*openness)*(.43+.76*fold);
+    float crossing=.20+.44*crest+.36*rock;
+    float brightFace=exp(-s3Sq((p.x-1.67)*1.51)-s3Sq((p.z-3.1)*1.57));
+    vec3 wet=sideStone*vec3(.79,.98,.91);
+    wet+=vec3(.134,.216,.192)*returnKey*crossing;
+    wet+=vec3(.235,.186,.074)*returnKey*(.20+.80*crest)*(.72*shore+.71*brightFace);
+    wet+=vec3(.042,.100,.107)*pow(max(0.,dot(n,normalize(vec3(-.22,.69,-.33)))),2.)*mica*up;
+    wet*=.85+.15*openness;
+    sideStone=mix(sideStone,wet,leeward);
+    vec3 legacy=mix(stone,sideStone,ring);
+    // The seam repair is a connected solid with projected wedge cuts, not an overlay panel.
+    // Blend only onto adjacent lithology. p is the baked world coordinate before swimmer transform.
+    float nx=1.-smoothstep(2.09,3.86,length((p.xz-vec2(-3.41,-2.12))*vec2(.72,.92)));
+    float sx=1.-smoothstep(2.31,3.77,length((p.xz-vec2(3.21,2.92))*vec2(.84,.86)));
+    float shoulder=max(nx,sx);
+    if(shoulder>.001) {
+        // Four different physical scales. Avoid contour isolines and sine-based strata.
+        vec3 q=vec3(.80*p.x-.58*p.z,.95*p.y-.23*p.x,.58*p.x+.80*p.z+.23*p.y);
+        float oxide=uwNoise3D(q*1.87+vec3(1.71,6.21,8.12));
+        float split=uwNoise3D(q*vec3(5.63,9.1,4.2)+.313*fold);
+        float chipRock=uwNoise3D(q.zxy*vec3(21.1,16.2,29.7)+.15*rock);
+        float breakup=.30*oxide+.28*rock+.20*split+.13*chipRock+.09*grain;
+        float basalt=smoothstep(.42,.65,breakup);
+        float pits=smoothstep(.61,.82,.27*split+.40*fissure+.33*salt);
+        float fleck=smoothstep(.617,.78,.4*grain+.32*chipRock+.28*vein);
+        float kiesel=smoothstep(.57,.78,.38*oxide+.25*salt+.19*rock+.18*chipRock);
+        // Displace the lighting normal, never the camera. Tri-planar grain stays beneath true facets.
+        vec3 rockDetail=vec3(salt-.5,grain-.5,chipRock-.5)*.31+vec3(split-.5,fissure-.5,vein-.5)*.23;
+        vec3 cutN=normalize(N+(rockDetail-N*dot(N,rockDetail))*(.67+.55*basalt));
+        vec3 fillAxis=mix(vec3(.69,.59,.11),vec3(-.74,.48,-.43),sx);
+        float high=smoothstep(-.11,.88,cutN.y);
+        float lambert=max(0.,dot(cutN,l));
+        float reflected=max(0.,dot(cutN,normalize(fillAxis)));
+        float recess=.15+.85*smoothstep(.21,.94,openness);
+        float rough=.67+.28*oxide+.19*chipRock+.12*grain+.13*salt-.34*pits;
+        vec3 shale=mix(vec3(.012,.023,.036),vec3(.028,.047,.065),basalt);
+        shale+=vec3(.012,.034,.047)*reflected*(.63+.37*split);
+        shale+=vec3(.018,.04,.054)*high;
+        shale+=vec3(.054,.081,.078)*lambert*(.35+.36*crest+.29*split);
+        shale+=vec3(.029,.047,.024)*high*smoothstep(.5,.73,.41*rock+.34*fold+.25*salt);
+        shale+=vec3(.033,.043,.052)*fleck*(.27+.73*high);
+        shale+=vec3(.024,.031,.03)*kiesel*(.33+.67*reflected);
+        // Diffuse return from sand beneath the overhang; no additive camera glints.
+        float foot=1.-smoothstep(.42,1.53,p.y);
+        shale+=vec3(.038,.039,.027)*foot*(.31+.52*reflected+.17*high);
+        float airy=smoothstep(2.72,4.44,p.y)*nx*high;
+        shale+=vec3(.017,.041,.052)*airy*(.47+.53*rock);
+        // Restrained stretch of light from the front terrace, not the reverse face.
+        float exposed=nx*exp(-s3Sq((p.x+1.67)*1.23)-s3Sq((p.z+4.11)*1.03));
+        shale+=vec3(.161,.110,.051)*exposed*high*(.26+.47*crest+.27*breakup);
+        shale*=recess*rough;
+        legacy=mix(legacy,shale,shoulder);
     }
-
-    lit = uwSoftHighlight(lit, 1.44);
-    outColor = uwApplyWaterMedium(lit, worldPos, camPos);
+    // Module 2: Epilithic benthic turf algae & muted coralline crust on sunlit reef terraces
+    float turfUp=smoothstep(0.38,0.85,n.y)*smoothstep(0.35,1.35,p.y)*(1.0-smoothstep(0.4,2.2,p.z));
+    float turfN=uwNoise3D(p*1.45+vec3(2.3,0.8,-1.7))*0.62+uwNoise3D(p*4.8+vec3(-1.1,3.2,0.9))*0.38;
+    float turfMask=turfUp*smoothstep(0.42,0.74,turfN)*0.31419;
+    float coralPatch=turfUp*smoothstep(0.58,0.82,uwNoise3D(p*2.1+vec3(5.4,-1.2,2.8)))*0.24;
+    vec3 turfTint=vec3(0.048,0.072,0.036)*(0.45+0.55*openness)*(0.55+0.45*crest);
+    vec3 crustTint=vec3(0.078,0.052,0.062)*(0.50+0.50*openness);
+    legacy=mix(legacy,legacy*0.65+turfTint,turfMask);
+    legacy=mix(legacy,legacy*0.72+crustTint,coralPatch);
+    float sunFace=smoothstep(0.06,0.72,dot(n,l));
+    float deepExtinct=(1.0-0.78*smoothstep(2.2,6.8,p.x))*smoothstep(-1.4,0.85,p.y);
+    legacy*=mix(0.54,1.12,0.30+0.70*openness*(0.42+0.58*sunFace));
+    float causticHit=solar*causticsEnabled*sunFace*(0.25+0.75*up)*deepExtinct*mix(0.55,1.0,s3FocusSharp(worldPos,camPos));
+    legacy+=vec3(1.65,1.08,0.32)*(0.38471*causticHit*crest);
+    legacy*=mix(0.50,1.0,deepExtinct);
+    legacy+=vec3(0.008,0.028,0.048)*rim*(1.0-deepExtinct);
+    float cliffWall=smoothstep(1.9,3.5,p.y)*smoothstep(-0.6,-2.4,p.x);
+    float cliffLedge=abs(fract(p.y*1.55+p.x*0.36+fold*0.58+rock*0.18)-0.5);
+    float cliffCrag=1.0-smoothstep(0.03,0.16,cliffLedge);
+    float cliffVein=1.0-smoothstep(0.02,0.11,abs(fract(p.z*0.85-p.y*0.45+fold*0.72)-0.5));
+    float cliffDark=0.48317*cliffWall*(0.45+0.38*cliffCrag+0.24*cliffVein)*(1.0-0.50*sunFace);
+    legacy*=(1.0-cliffDark);
+    outColor=s3Mist(legacy,worldPos,camPos);
 }

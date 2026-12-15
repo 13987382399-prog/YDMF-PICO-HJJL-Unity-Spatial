@@ -1,57 +1,61 @@
-// =============================================================================
-// TASK 05 (V3.3) — Hero Translucent Wet-Gel Moon Jellyfish Shader
-// Fixes from Round-3 Visual QA Test 7 (keeping PASS clover, canals, roots & pulse!):
-//   - Rich saturated chromatic wet-gel palette (pre-tonemap saturation so ACES + cyan
-//     medium never washes bell/oral arms into cold milky grey-white!):
-//       * Iridescent lavender-periwinkle upper dome (#9EA8F5 -> #C4A2F0)
-//       * Warm backlit rose-peach / sunlit coral lower margin & lobes (#FF8A7A)
-//       * Luminous coral-rose 4-leaf clover gonad flower + soft lilac-peach radial canals
-//       * Warm translucent rose-peach gossamer ruffled oral-arm silk
-//   - Razor-crisp wet-gel clearcoat dome specular gleam (roughness ~0.06)
-//   - Solid 3D triangular-tube marginal tentacles with smooth alpha tip fade (ZERO dotted aliasing!)
-// =============================================================================
+// V3 moon jelly. The GLB separates bell, subumbrella, ribbons and filaments
+// with constant UV1.x values of 0, .50, .85 and 1 per triangle respectively.
 #include "v3_common.glsl"
+#include "v3_waves.glsl"
+
+// One continuous stroke: about a third of the cycle closes the bell, the rest
+// refills it. The peak axial velocity follows the squeeze; there is no hard reset.
+float jellySqueeze(float a) {
+    return 0.5 + 0.5 * sin(a + 0.56 * sin(a));
+}
+
+float jellyGlide(float a) {
+    float glide = a - 0.52;
+    return 0.066 * sin(glide) + 0.015 * sin(2.0 * glide);
+}
+
+float jellyBeat(float time, float phase) {
+    return time * 1.65 + 0.40 + 0.40 * clamp(phase, 0.0, 1.0);
+}
 
 void v3JellyVert(vec2 uv0, vec2 uv1, vec3 localPos, vec3 worldPos, float time, float phase, out vec3 outOffset) {
+    // PICO uses the raw glTF V in materialVertex, but the flipped V in fragment.
     float v = clamp(1.0 - uv0.y, 0.0, 1.0);
     float part = uv1.x;
-    float tentSeed = 1.0 - uv1.y;
+    float cycle = jellyBeat(time, phase);
+    float trail = clamp((v - 0.56) / 0.44, 0.0, 1.0);
+    float seed = (1.0 - uv1.y) * 6.2831853;
+    float filament = step(0.94, part);
 
-    float cycle = time * 1.65 + phase;
-
-    float rimWave = sin(cycle - 1.85) + 0.25 * sin(2.0 * (cycle - 1.85) - 0.5);
-    float rimContract = -0.17 * rimWave;
-    float rimVert = 0.042 * sin(cycle - 1.05);
-
-    float isBellOrInner = 1.0 - smoothstep(0.55, 0.72, part);
-    float bellT = clamp(v / 0.38, 0.0, 1.0);
-    float innerT = clamp((v - 0.40) / 0.14, 0.0, 1.0);
-    float effBellT = mix(bellT, innerT * 0.65, smoothstep(0.35, 0.50, part));
-    float rimWeight = smoothstep(0.06, 1.0, effBellT);
-    float bellWave = sin(cycle - rimWeight * 1.85) + 0.25 * sin(2.0 * (cycle - rimWeight * 1.85) - 0.5);
-    float bellRad = -0.17 * bellWave * pow(rimWeight, 1.20) * isBellOrInner;
-    float bellVert = 0.042 * sin(cycle - rimWeight * 1.05) * isBellOrInner;
-
-    float isTrailing = smoothstep(0.70, 0.82, part);
-    float tentT = clamp((v - 0.56) / 0.44, 0.0, 1.0);
-    float anchorW = (1.0 - smoothstep(0.0, 0.35, tentT)) * isTrailing;
-    float freeW   = pow(tentT, 1.25) * isTrailing;
-
-    vec3 flow = uwSampleFlowField(worldPos, time - tentT * 1.05);
-    float whipPhase = cycle - 1.55 - tentT * 5.6 + tentSeed * 6.283;
-    float whipAmp = mix(0.075, 0.115, smoothstep(0.88, 0.98, part));
-    float swayX = (flow.x * 0.22 + whipAmp * sin(whipPhase)) * freeW;
-    float swayZ = (flow.z * 0.18 + whipAmp * 0.82 * cos(whipPhase * 0.90 + 0.9)) * freeW;
-    float pullY = 0.038 * sin(cycle - 0.85 - tentT * 3.0) * freeW;
-
-    float totalRad = bellRad + rimContract * anchorW;
-    float totalVert = bellVert + rimVert * anchorW + pullY;
-
-    outOffset = vec3(
-        localPos.x * totalRad + swayX,
-        totalVert,
-        localPos.z * totalRad + swayZ
-    );
+    // Oral ribbons follow the hub; thread roots share the last bell ring's
+    // exact transform. Only downstream points see the delayed pressure wave.
+    float span = clamp(v / 0.38, 0.0, 1.0);
+    if (part > 0.25) span = 0.58 * clamp((v - 0.40) / 0.14, 0.0, 1.0);
+    if (part > 0.70) span = mix(0.16, 1.0, filament);
+    float shoulder = smoothstep(0.06, 1.0, span);
+    float lag = trail * (1.44 + 0.43 * filament + 0.19 * sin(seed));
+    float wake = cycle - lag;
+    float pulse = jellySqueeze(wake - 0.54 * shoulder);
+    float radial = (0.054 - 0.234 * pulse) * shoulder;
+    float vertical = jellyGlide(wake) + mix(0.025, -0.027, shoulder) * (pulse - 0.5);
+    vec2 sweep = vec2(0.0);
+    if (part > 0.70) {
+        // A broad, coherent current and a much smaller travelling curl. The
+        // centre of the ribbon is quiet, while its two free edges flutter.
+        float freeWeight = trail * (1.45 - 0.45 * trail);
+        float curl = wake - 3.4 * trail + seed;
+        vec3 current = uwSampleFlowField(worldPos, time - trail * 1.15);
+        sweep = current.xz * vec2(0.16, 0.13);
+        sweep += vec2(sin(curl), 0.74 * cos(curl + 0.4)) * mix(0.049, 0.077, filament);
+        sweep += vec2(0.038, 0.016) * sin(wake - 1.6 * trail);
+        sweep *= freeWeight;
+        radial *= 1.0 - smoothstep(0.0, 0.84, trail);
+        if (part < 0.94) {
+            float edge = abs(2.0 * uv0.x - 1.0);
+            vertical += 0.017 * edge * edge * sin(24.0 * trail - 1.6 * wake + seed) * freeWeight;
+        }
+    }
+    outOffset = vec3(localPos.x * radial + sweep.x, vertical, localPos.z * radial + sweep.y);
 }
 
 void v3JellyFrag(
@@ -62,104 +66,159 @@ void v3JellyFrag(
     vec3 camPos,
     float time,
     float phase,
+    float reactionEnabled,
     out vec3 outColor,
     out float outOpacity
 ) {
     float u = uv0.x;
     float v = clamp(uv0.y, 0.0, 1.0);
     float part = uv1.x;
+    float ang = u * 6.2831853;
+    // Background uniforms are timing offsets, not perpetual taps.
+    float response = clamp(phase, 0.0, 1.0) * clamp(reactionEnabled, 0.0, 1.0);
+    float beat = jellyBeat(time, phase);
 
     vec3 N = normalize(worldNormal);
     vec3 V = normalize(camPos - worldPos);
-    vec3 sunD = uwSunDir();
+    vec3 L = uwSunDir();
+    vec3 Nf = N * (dot(N, V) < 0.0 ? -1.0 : 1.0);
+    float grazing = 1.0 - clamp(dot(Nf, V), 0.0, 1.0);
+    float rim = grazing * grazing;
+    // Use the outward bell normal for orientation, not the camera-facing
+    // normal: a two-sided translucent bell still has a sunlit shoulder.
+    float depthFade = smoothstep(3.85, 9.20, length(camPos - worldPos));
+    float aperture = sqrt(uwSolarWindow(uwSolarFootprint(worldPos)));
+    float facing = smoothstep(-0.27, 0.90, dot(N, L));
+    float through = max(dot(-Nf, L), 0.0);
+    float shade = 0.38 + 0.75 * aperture;
+    float irradiance = shade * (0.22 + 0.78 * facing);
+    vec3 cool = vec3(0.22, 0.41, 0.59);
+    vec3 warm = vec3(1.10, 0.71, 0.40);
+    vec3 color;
+    vec3 filamentKey = vec3(0.0);
+    float opacity;
+    if (part < 0.25) {
+        // Subtle forked canals following the sixteen physical folds. Blue
+        // grazing light and a warm margin leave the middle clear, not chrome.
+        float t = clamp(v / 0.38, 0.0, 1.0);
+        float margin = smoothstep(0.76, 1.0, t);
+        float pleat = 0.5 + 0.5 * cos(16.0 * ang);
+        float branch = smoothstep(0.50, 0.94, t);
+        float d = abs(fract(u * 16.0 + 0.5) - 0.5);
+        float width = 0.088 - 0.038 * branch;
+        float canal = (1.0 - smoothstep(0.0, width, abs(d - 0.16 * branch))) * smoothstep(0.13, 0.62, t);
+        float glimmer = jellySqueeze(beat - 1.4 * t);
+        float edge = smoothstep(0.932, 1.0, t);
+        // Project the shared, slow moving wave patch only onto the bell.
+        // The thin cap is a transparent colour, not added white radiance.
+        vec2 entry = uwSolarFootprint(worldPos);
+        vec3 disp; vec3 upN; vec3 curvature;
+        vec2 drift; vec2 q; vec2 fold;
+        v3WaveFrame(entry, time, disp, upN, curvature);
+        v3WindFold(entry, disp, time, drift, q, fold);
+        float focus = v3Dapple(drift, fold, curvature);
+        float light = irradiance * (0.69 + 0.54 * focus);
+        float pearl = light * (0.81 + 0.19 * pleat);
+        vec3 tissue = mix(vec3(0.41, 0.62, 0.89), vec3(0.72, 0.56, 0.74), t);
+        vec3 body = tissue * (vec3(0.54, 0.61, 0.69) + vec3(1.40, 1.12, 0.66) * light);
+        float back = shade * through * (0.36 + 0.64 * margin);
+        vec3 H = L + V;
+        H *= inversesqrt(max(dot(H, H), 0.0001));
+        float glint = pow(clamp(dot(Nf, H), 0.0, 1.0), 47.0) * light;
+        vec3 scatter = mix(cool, warm, clamp(1.18 * pearl + 0.32 * back, 0.0, 1.0));
+        // Catch only the approaching shoulder and thin folded lip, not an
+        // even outline. This scales with the underwater source and eye range.
+        float shoulder = aperture * (0.62 * facing + 0.38 * through)
+                       * (0.28 + 0.72 * focus) * (1.0 - 0.70 * depthFade);
+        float lipLight = shoulder * (0.45 * rim + 0.72 * edge + 0.22 * margin * pleat);
 
-    float frontFace = dot(N, V) >= 0.0 ? 1.0 : -1.0;
-    vec3 Nf = N * frontFace;
-    float nDotV = clamp(abs(dot(Nf, V)), 0.0, 1.0);
-    float fresnel = pow(1.0 - nDotV, 2.25);
-
-    float isBell  = 1.0 - smoothstep(0.20, 0.35, part);
-    float isInner = smoothstep(0.32, 0.48, part) * (1.0 - smoothstep(0.60, 0.75, part));
-    float isOral  = smoothstep(0.72, 0.82, part) * (1.0 - smoothstep(0.90, 0.96, part));
-    float isTent  = smoothstep(0.92, 0.98, part);
-
-    // 1. SATURATED IRIDESCENT LAVENDER -> WARM ROSE-PEACH WET-GEL BELL (ZERO cold grey-white!)
-    float bellT = clamp(v / 0.38, 0.0, 1.0);
-    float pleat16 = 0.5 + 0.5 * cos(u * 6.28318 * 16.0);
-    float canalMain = pow(0.5 + 0.5 * cos(u * 6.28318 * 16.0), 10.0) * smoothstep(0.10, 0.95, bellT);
-    float marginBand = smoothstep(0.56, 1.0, bellT);
-    float sparkle = pow(smoothstep(0.74, 0.95, uwNoise2D(vec2(u * 52.0, bellT * 26.0))), 3.0) * smoothstep(0.38, 0.96, bellT);
-
-    vec3 gelPeriwinkle = vec3(0.46, 0.52, 1.02);  // vibrant iridescent lavender-periwinkle upper dome!
-    vec3 gelRosePink   = vec3(1.04, 0.48, 0.56);  // warm sunlit rose-pink lower bell!
-    vec3 gelPeachMargin= vec3(1.12, 0.62, 0.42);  // glowing sunlit coral-peach scalloped margin!
-    vec3 bellCol = mix(gelPeriwinkle, gelRosePink, smoothstep(0.22, 0.74, bellT));
-    bellCol = mix(bellCol, gelPeachMargin, marginBand * (0.45 + 0.55 * pleat16));
-    // Soft lilac-peach glowing radial canals (NOT stark chalky white!)
-    bellCol += vec3(0.96, 0.68, 0.86) * canalMain * 0.52 + vec3(1.15, 0.88, 0.74) * sparkle * 0.85;
-
-    // 2. LUMINOUS WARM CORAL-ROSE 4-LEAF CLOVER GONAD FLOWER
-    float innerT = clamp((v - 0.40) / 0.14, 0.0, 1.0);
-    float ang = u * 6.28318;
-    float lobe = pow(abs(sin(2.0 * ang)), 0.72);
-    float rOuter = 0.14 + 0.50 * lobe;
-    float rInner = 0.08 + 0.28 * lobe;
-    float petalRing = smoothstep(rInner - 0.10, rInner + 0.04, innerT)
-                    * (1.0 - smoothstep(rOuter - 0.08, rOuter + 0.10, innerT));
-    float petalBorder = exp(-pow((innerT - (rOuter - 0.05)) * 14.0, 2.0)) * smoothstep(0.10, 0.40, lobe);
-    float hubGlow = exp(-innerT * innerT * 28.0) * 0.65;
-    float innerCanals = pow(0.5 + 0.5 * cos(ang * 16.0), 10.0) * smoothstep(0.32, 0.95, innerT) * (1.0 - smoothstep(0.86, 1.0, innerT));
-    float cloverAlpha = clamp(petalRing * 0.62 + petalBorder * 0.76 + hubGlow * 0.44 + innerCanals * 0.34, 0.0, 0.92);
-
-    vec3 cloverCoral = vec3(1.18, 0.34, 0.22);   // rich luminous rose-coral petal outline!
-    vec3 cloverPeach = vec3(1.12, 0.66, 0.44);   // warm sunlit peach interior!
-    vec3 innerCol = mix(cloverPeach, cloverCoral, clamp(petalBorder * 1.2 + (1.0 - petalRing) * 0.3, 0.0, 1.0));
-    innerCol = mix(innerCol, vec3(0.98, 0.70, 0.82), innerCanals * 0.55);
-
-    // 3. WARM ROSE-PEACH GOSSAMER RUFFLED ORAL ARMS & 3D ANTI-ALIASED TENTACLES
-    float trailT = clamp((v - 0.56) / 0.44, 0.0, 1.0);
-    float uRibbon = abs(u * 2.0 - 1.0);
-    float frillWave = 0.5 + 0.5 * sin(trailT * 42.0 + u * 12.0);
-    float laceFeather = 1.0 - smoothstep(0.78, 1.0, uRibbon);
-    vec3 oralCore = vec3(1.08, 0.46, 0.48); // rich warm backlit coral-rose silk core!
-    vec3 oralEdge = vec3(1.15, 0.76, 0.58); // warm peach-gold sunlit frilled lace margin!
-    vec3 oralCol  = mix(oralCore, oralEdge, smoothstep(0.22, 0.88, uRibbon) * (0.72 + 0.28 * frillWave));
-    vec3 tentCol  = mix(vec3(1.06, 0.62, 0.58), vec3(0.76, 0.68, 1.02), trailT);
-
-    vec3 baseCol = bellCol * isBell + innerCol * isInner + oralCol * isOral + tentCol * isTent;
-
-    // 4. HIGH-GLOSS WET-GEL CLEARCOAT SPECULAR + WARM IRIDESCENT FRESNEL (matching 02-入水初见.png!)
-    vec3 H = normalize(sunD + V);
-    vec3 H2 = normalize(normalize(vec3(0.15, 0.95, 0.25)) + V); // overhead Snell skylight glint!
-    float wetSpecPin   = pow(max(dot(Nf, H), 0.0), 150.0) * 3.20 * isBell;
-    float wetSpecSnell = pow(max(dot(Nf, H2), 0.0), 85.0) * 1.45 * isBell;
-    float wetSpecSheen = pow(max(dot(Nf, H), 0.0), 22.0) * 0.45 * isBell;
-    float backScatter  = pow(clamp(dot(-V, sunD), 0.0, 1.0), 1.7) * 0.62;
-    float sunDiff = max(dot(Nf, sunD), 0.0);
-    float bioPulse = 0.92 + 0.14 * sin(time * 1.65 + phase);
-
-    // Saturated iridescent lavender-to-warm-peach Fresnel rim (ZERO chalky grey!)
-    vec3 rimTint = mix(vec3(0.72, 0.74, 1.12), vec3(1.14, 0.64, 0.52), 0.35 + 0.65 * marginBand);
-    vec3 lit = baseCol * (0.64 + 0.48 * sunDiff + backScatter) * bioPulse
-             + rimTint * fresnel * (1.05 * isBell + 0.65 * isOral + 0.42 * isTent)
-             + vec3(1.00, 0.96, 0.90) * (wetSpecPin + wetSpecSnell + wetSpecSheen);
-    // Warm translucent subsurface glow inside 4-leaf clover & peach-rose oral arms
-    lit += vec3(1.10, 0.42, 0.28) * isInner * cloverAlpha * 0.62;
-    lit += vec3(1.04, 0.52, 0.44) * isOral * 0.32 * (1.0 - trailT * 0.55);
-
-    float caust = uwSampleCaustics(worldPos, Nf, time);
-    lit += vec3(1.15, 0.96, 0.64) * caust * 0.22 * isBell;
-
-    // 5. AIRY GLASSY WET-GEL OPACITY + SMOOTH 3D TUBE TENTACLE ALPHA FADE
-    float opBell  = 0.06 + 0.64 * fresnel + 0.20 * canalMain + 0.22 * marginBand * pleat16 + 0.24 * sparkle + clamp(wetSpecPin * 0.35, 0.0, 0.45);
-    float opInner = cloverAlpha;
-    float oralFade = 1.0 - smoothstep(0.68, 1.0, trailT);
-    float opOral  = (0.20 + 0.46 * smoothstep(0.18, 0.84, uRibbon) * (0.75 + 0.25 * frillWave) + 0.24 * fresnel) * laceFeather * (0.12 + 0.88 * oralFade);
-    // 3D triangular-prism tentacles have constant 360-degree visibility; fade alpha cleanly over final 35%!
-    float tentFade = 1.0 - smoothstep(0.55, 0.98, trailT);
-    float opTent  = (0.52 + 0.22 * fresnel) * tentFade;
-
-    outOpacity = clamp(opBell * isBell + opInner * isInner + opOral * isOral + opTent * isTent, 0.0, 0.92);
-    lit = uwSoftHighlight(lit, 1.62);
-    outColor = uwApplyWaterMedium(lit, worldPos, camPos);
+        // Warm transmission on the upper key side is a material response,
+        // while the underside and shadow side keep the cool body tint.
+        float frontVeil = (0.42*edge + 0.42*rim + 0.16*canal)
+                        * (0.35+0.65*facing) * aperture * (1.0-0.82*depthFade);
+        color = body + vec3(1.10,0.61,0.42) * frontVeil
+              + scatter * (0.29 + 0.69 * pearl + 0.13 * depthFade) * rim
+              + warm * (0.25 * back + (0.12 + 0.67 * pearl) * edge)
+              + mix(vec3(0.52, 0.65, 0.79), warm, shade) * canal
+                * (0.20 + 0.48 * pearl + 0.12 * glimmer + 0.56 * response)
+              + vec3(0.74, 0.79, 0.69) * glint + vec3(1.88, 1.53, 1.18) * lipLight;
+        // Keep the upper-left curve luminous instead of clipping the whole
+        // translucent shell to the matte tissue's exposure shoulder.
+        float wetLip = (rim * 0.60 + edge * 0.70 + glint * 0.47)
+                     * (0.24+0.76*facing) * aperture * (1.0-0.89*depthFade);
+        // Distinguish a thin sunward pearl edge from clear internal gel.
+        // Only the edge can reach the brighter shoulder; depth, wave phase
+        // and the actual orientation still determine where it appears.
+        float frostedEdge = (0.74 * pow(rim, 1.28) + 0.50 * edge) *
+            (0.17 + 0.83 * smoothstep(-0.16, 0.58, dot(N, L))) *
+            (0.61 + 0.39 * focus) * aperture * (1.0 - 0.94 * depthFade);
+        // Faint warm transmitted light just inside the sunward curve.
+        // No opacity increase; the rim stays pearl and the shade stays cool.
+        float band = smoothstep(0.18, 0.64, grazing)
+                   * (1.0 - smoothstep(0.77, 0.99, grazing));
+        float folds = 0.56 + 0.44 * max(canal, 0.4 * pleat);
+        float warmThrough = band * folds * aperture
+                           * (0.70 * facing + 0.30 * through)
+                           * (0.72 + 0.28 * focus) * (1.0 - 0.96 * depthFade);
+        filamentKey = wetLip * vec3(1.17, 0.88, 0.72)
+                    + frostedEdge * vec3(1.09, 0.82, 0.63)
+                    + warmThrough * vec3(1.03, 0.30, 0.45);
+        float clearInterior = (1.0 - max(rim, margin)) * (1.0 - 0.58 * canal);
+        opacity = 0.064 + 0.16 * pearl + rim * (0.31 + 0.46 * pearl + 0.035 * depthFade)
+                + canal * (0.19 + 0.12 * pearl + 0.11 * response)
+                + margin * pleat * 0.079 + edge * (0.10 + 0.12 * pearl) + 0.076 * glint + 0.24 * lipLight + 0.21 * frontVeil
+                + 0.15 * frostedEdge - 0.038 * clearInterior;
+    } else if (part < 0.70) {
+        // Four warm internal lobes. Explicit square avoids pow(negative, 2)
+        // which has undefined results on GLSL ES GPUs.
+        float t = clamp((v - 0.40) / 0.14, 0.0, 1.0);
+        float lobe = pow(abs(sin(2.0 * ang)), 0.72);
+        float outer = 0.14 + 0.50 * lobe;
+        float inner = 0.08 + 0.28 * lobe;
+        float petal = smoothstep(inner - 0.10, inner + 0.04, t) * (1.0 - smoothstep(outer - 0.08, outer + 0.10, t));
+        float b = (t - outer + 0.05) * 17.0;
+        float border = exp(-b * b) * smoothstep(0.10, 0.40, lobe);
+        float hub = exp(-t * t * 28.0);
+        float canals = pow(0.5 + 0.5 * cos(ang * 16.0), 10.0) * smoothstep(0.32, 0.95, t) * (1.0 - smoothstep(0.86, 1.0, t));
+        // Light filters through the canopy before it reaches the lobes.
+        float bloom = 0.063 * jellySqueeze(beat - t) + 0.74 * response;
+        vec3 organ = mix(vec3(0.62, 0.42, 0.40), vec3(1.07, 0.58, 0.39), border);
+        color = organ * (vec3(0.39, 0.58, 0.82) + vec3(0.98, 0.67, 0.36) * irradiance)
+              + warm * (bloom + 0.17 * border * shade + 0.12 * hub)
+              + cool * canals * 0.65;
+        opacity = 0.39 * petal + 0.56 * border + 0.21 * hub + 0.30 * canals + 0.21 * response * petal;
+    } else {
+        float t = clamp((v - 0.56) / 0.44, 0.0, 1.0);
+        float seed = uv1.y * 6.2831853;
+        if (part < 0.94) {
+            float edge = abs(u * 2.0 - 1.0);
+            float fibre = 0.5 + 0.5 * cos(31.4 * u + 1.3 * sin(13.0 * t + seed));
+            float veil = smoothstep(0.27, 0.91, edge) * (1.0 - smoothstep(0.87, 1.0, edge));
+            float hem = 0.5 + 0.5 * sin(30.0 * t - beat + seed + 4.0 * u);
+            float thinLight = shade * (0.31 + 0.69 * through) * (1.0 - 0.67 * t);
+            color = mix(vec3(0.32, 0.42, 0.57), vec3(0.95, 0.68, 0.61), thinLight)
+                  + cool * (0.35 * rim + 0.11 * fibre)
+                  + warm * (0.44 * veil * thinLight + 0.31 * response * (1.0 - t))
+                  + vec3(0.34, 0.46, 0.38) * thinLight * (0.39 + 0.61 * veil);
+            filamentKey = thinLight * veil * (0.30 + 0.37 * hem)
+                        * (1.0-depthFade) * vec3(0.36, 0.24, 0.16);
+            opacity = (0.076 + 0.12 * fibre + 0.16 * rim + veil * (0.19 + 0.19 * hem) + 0.11 * thinLight * veil)
+                    * (1.0 - smoothstep(0.89, 1.0, edge)) * (1.0 - smoothstep(0.60, 1.0, t));
+        } else {
+            // Retain the anti-aliasing width of the 3-sided tubes. Stagger
+            // translucency instead of collapsing the geometry into dotted lines.
+            float variation = 0.5 + 0.5 * cos(seed * 7.0);
+            float fibreLight = shade * (0.42 + 0.58 * through) * (1.0 - 0.65 * t);
+            color = mix(vec3(0.26, 0.46, 0.63), vec3(0.92, 0.66, 0.48), fibreLight)
+                  + cool * (0.36 * rim + 0.11 * variation);
+            opacity = (0.29 + 0.16 * variation + 0.14 * rim) * (1.0 - smoothstep(0.49 + 0.13 * variation, 0.99, t));
+        }
+    }
+    // Material is TRANSPARENT, depth-write off, both sides visible.
+    // Leave RGB straight: MaterialX applies opacity once at compositing.
+    float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    color = mix(color, vec3(luma), 0.46 * depthFade);
+    outOpacity = clamp(opacity * (1.0 - 0.23 * depthFade), 0.0, 0.82);
+    // Route deep-water jellyfish through Sea03 s3Mist so they integrate into cobalt abyssal water
+    outColor = s3Mist(uwReceiverExposure(color) * 0.94 + filamentKey * 0.76, worldPos, camPos);
 }
