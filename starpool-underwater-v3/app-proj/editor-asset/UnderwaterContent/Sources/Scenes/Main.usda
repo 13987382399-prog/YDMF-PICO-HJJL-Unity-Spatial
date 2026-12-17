@@ -1,0 +1,54 @@
+#usda 1.0
+(
+    customLayerData = {
+        string Copyright = "Copyright 2022 - 2024 PICO. All rights reserved."
+        string RuntimeVersion = "Runtime V6.3.0.0.mol.20261018"
+        string Version = "Spatial Editor V6.2.7"
+    }
+    defaultPrim = "Root"
+    doc = "spatial editor 0.1"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "Root"
+{
+    quatf xformOp:orient = (1, 0, 0, 0)
+    float3 xformOp:scale = (1, 1, 1)
+    float3 xformOp:translate = (0, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+    def Xform "IBL"
+    {
+        token visibility = "inherited"
+        quatf xformOp:orient = (1, 0, 0, 0)
+        float3 xformOp:scale = (1, 1, 1)
+        float3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+        def SpatialComponent "StageEnvironmentLightingComponent"
+        {
+            uniform token info:id = "StageEnvironmentLightingComponent"
+            uint64 info:typeId = 8323998322427533274
+            token mMode = "SINGLE"
+
+            def SpatialStruct "mIblTextureOne"
+            {
+                int builtinTextureType = 0
+                bool generateMipmap = 1
+                uint64 info:typeId = 7057009229666234536
+                token maxSize = "MAXSIZE_256"
+                token mipmapMode = "ENV_LIGHTING"
+                string name = "/Users/simon/WorkBuddy/spaces/2026_11_23_23-04-04/starpool-underwater-poc/app-proj/editor-asset/UnderwaterContent/Sources/Assets/Textures/underwater_ibl.png"
+                string samplerName = ""
+                token sourceColorSpace = "SRGB_REC709"
+                token targetColorSpace = "SRGB_DISPLAY_P3"
+                token textureFormat = "R11F_G11F_B10F"
+                asset texturePath = @../Assets/Textures/underwater_ibl.png@
+                token textureShape = "TEXTURE_CUBEMAP"
+                token textureType = "DEFAULT"
+            }
+        }
+    }
+}
+

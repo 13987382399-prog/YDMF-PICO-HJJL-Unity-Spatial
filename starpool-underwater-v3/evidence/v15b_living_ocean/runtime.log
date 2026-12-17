@@ -1,0 +1,79 @@
+--------- beginning of main
+12-15 08:01:05.293 12121 12121 I UnderwaterV3: Initializing StarPool Unified V3 in mode=V3_FULL (file=/storage/emulated/0/Android/data/com.yidianmofa.starpool.underwater.sea03/files/mode.txt)
+12-15 08:01:05.639 12121 12121 I JellyEncounterV3: Jelly bell target ready
+12-15 08:01:06.086 12121 12121 I StarPoolInput: Spatial tap ready: shallow_portal (r=0.55)
+12-15 08:01:06.089 12121 12121 I StarPool: StarPool shallow ready in 795ms
+12-15 08:01:06.089 12121 12121 I UnderwaterV3: Underwater World V3 mode=V3_FULL loaded successfully
+12-15 08:01:06.158 12121 12121 I Sea03   : Sea03Audio ready shallowMs=139784 ambientMs=189753 cueMs=2400
+12-15 08:01:07.110 12121 12121 I Sea03   : Wisp ready: deep=1
+12-15 08:01:07.303 12121 12121 I Sea03   : ready,fish=18
+12-15 08:01:07.303 12121 12121 I Sea03   : V4 ready,bubbles=6,guide=1
+12-15 08:01:07.500 12121 12121 I Sea03   : LEE07 ready: Eelgrass_Current=3,SeaFan_Motion=2,Seahorse_Motion=1,fry=3
+12-15 08:01:07.622 12121 12121 I Sea03   : F09 ready,clown=2,surge=0,shelter=1
+12-15 08:01:08.192 12121 12121 I StarPoolInput: Spatial tap ready: boid_0 (r=0.28)
+12-15 08:01:08.194 12121 12121 I StarPoolInput: Spatial tap ready: boid_1 (r=0.28)
+12-15 08:01:08.210 12121 12121 I StarPoolInput: Spatial tap ready: boid_2 (r=0.28)
+12-15 08:01:08.214 12121 12121 I StarPoolInput: Spatial tap ready: boid_3 (r=0.28)
+12-15 08:01:08.218 12121 12121 I StarPoolInput: Spatial tap ready: boid_4 (r=0.28)
+12-15 08:01:08.220 12121 12121 I StarPoolInput: Spatial tap ready: boid_5 (r=0.28)
+12-15 08:01:08.221 12121 12121 I StarPoolInput: Spatial tap ready: boid_6 (r=0.28)
+12-15 08:01:08.223 12121 12121 I StarPoolInput: Spatial tap ready: boid_7 (r=0.28)
+12-15 08:01:08.225 12121 12121 I StarPoolInput: Spatial tap ready: boid_8 (r=0.28)
+12-15 08:01:08.226 12121 12121 I StarPoolInput: Spatial tap ready: boid_9 (r=0.28)
+12-15 08:01:08.228 12121 12121 I StarPoolInput: Spatial tap ready: boid_10 (r=0.28)
+12-15 08:01:08.236 12121 12121 I StarPoolInput: Spatial tap ready: boid_11 (r=0.28)
+12-15 08:01:08.274 12121 12121 I StarPoolInput: Spatial tap ready: turtle (r=0.58)
+12-15 08:01:08.275 12121 12121 I StarPoolInput: Spatial tap ready: manta (r=1.05)
+12-15 08:01:08.326 12121 12121 I StarPoolInput: Spatial tap ready: whale (r=2.6)
+12-15 08:01:08.331 12121 12121 I Sea03   : Whale skeletal rig ready: anims=1 duration=5.0 valid=true
+12-15 08:01:08.360 12121 12121 I JellyEncounterV3: Jelly bell target ready
+12-15 08:01:08.370 12121 12121 I Sea03   : ECO15 ready: floraBeds=2, floraClusters=28, boids=32(2 flocks)+streams=10(820 sculpted fish), turtle=1, manta=1, shark=1, whale=1(skeletal), jellies=2, bubbles=8, interactiveBoids=12
+12-15 08:01:08.423 12121 12121 I Sea03   : Wisp ready: shallow=1
+12-15 08:01:08.424 12121 12121 I StarPool: StarPool unified ready: chapters=2 active=SHALLOW_REEF deepLoadMs=2208
+12-15 08:01:13.469 12121 12121 I StarPool: input=KEYCODE_PULSE count=1 chapter=SHALLOW_REEF
+12-15 08:01:13.476 12121 12121 I Sea03   : Sea03Audio cue #1 (reason=session:init:none:key_pulse)
+12-15 08:01:14.375 12121 12121 I ReefSwim: input=KEYCODE_W crossed=false chapter=SHALLOW_REEF targetWorld=0.0,0.2
+12-15 08:01:14.775 12121 12121 I ReefSwim: settledWorld=0.0,0.2
+12-15 08:01:14.783 12121 12121 I ReefSwim: input=KEYCODE_W crossed=false chapter=SHALLOW_REEF targetWorld=0.0,0.4
+12-15 08:01:15.194 12121 12121 I ReefSwim: settledWorld=0.0,0.4
+12-15 08:01:15.209 12121 12121 I ReefSwim: input=KEYCODE_W crossed=false chapter=SHALLOW_REEF targetWorld=0.0,0.6
+12-15 08:01:15.611 12121 12121 I ReefSwim: input=KEYCODE_W crossed=true chapter=DEEP_OCEAN targetWorld=0.0,0.0
+12-15 08:01:15.620 12121 12121 I StarPool: StarPool chapter=DEEP_OCEAN via=swim_portal
+12-15 08:01:15.620 12121 12121 I Sea03   : Sea03Audio cue #2 (reason=session:swim_portal:none:key_pulse)
+12-15 08:01:18.709 12121 12121 I ReefSwim: input=KEYCODE_W crossed=false chapter=DEEP_OCEAN targetWorld=0.0,0.6
+12-15 08:01:18.727 12121 12121 I Sea03   : guide cue=1 t=12.510147 swimmer=0.034777462 local=1.0828233,2.0194666,-9.2632885 alert=0 passes=0
+12-15 08:01:19.155 12121 12121 I ReefSwim: input=KEYCODE_W crossed=false chapter=DEEP_OCEAN targetWorld=0.0,1.2
+12-15 08:01:19.156 12121 12121 I Sea03   : guide cue=2 t=12.939362 swimmer=0.39713725 local=1.580871,2.0777988,-10.284347 alert=0 passes=0
+12-15 08:01:19.618 12121 12121 I ReefSwim: input=KEYCODE_W crossed=false chapter=DEEP_OCEAN targetWorld=0.0,1.8000001
+12-15 08:01:19.656 12121 12121 I Sea03   : guide cue=3 t=13.439544 swimmer=0.82828593 local=2.0075433,2.2026408,-11.349224 alert=0 passes=0
+12-15 08:01:20.088 12121 12121 I ReefSwim: input=KEYCODE_W crossed=false chapter=DEEP_OCEAN targetWorld=0.0,2.4
+12-15 08:01:20.089 12121 12121 I Sea03   : guide cue=4 t=13.872121 swimmer=1.2134156 local=2.1786702,2.257086,-11.928329 alert=0 passes=0
+12-15 08:01:20.617 12121 12121 I Sea03   : guide cue=4 t=14.400505 swimmer=1.6809045 local=2.3230789,2.2442696,-12.559496 alert=0 passes=0
+12-15 08:01:21.117 12121 12121 I Sea03   : guide cue=4 t=14.900686 swimmer=2.1105957 local=2.4006617,2.162359,-12.975262 alert=2 passes=2
+12-15 08:01:21.230 12121 12121 I Sea03   : Sea03Audio cue #3 (reason=deep=true)
+12-15 08:01:21.470 12121 12121 I ReefSwim: settledWorld=0.0,2.4
+12-15 08:01:21.625 12121 12121 I Sea03   : guide cue=4 t=15.4081745 swimmer=2.4 local=2.3351705,2.228764,-12.615047 alert=2 passes=2
+12-15 08:01:21.837 12121 12121 I StarPool: input=KEYCODE_PULSE count=2 chapter=DEEP_OCEAN
+12-15 08:01:21.838 12121 12121 I Sea03   : Sea03Audio cue #4 (reason=session:swim_portal:none:key_pulse)
+12-15 08:01:22.069 12121 12121 I Sea03   : Sea03Audio cue #5 (reason=tap=true)
+12-15 08:01:22.151 12121 12121 I Sea03   : guide cue=4 t=15.934645 swimmer=2.4 local=2.3056245,2.267657,-12.4251585 alert=2 passes=2
+12-15 08:01:22.422 12121 12121 I StarPoolInteract: nearestFish action=caught caughtId=6
+12-15 08:01:22.422 12121 12121 I StarPool: input=KEYCODE_F chapter=DEEP_OCEAN
+12-15 08:01:22.423 12121 12121 I Sea03   : Sea03Audio cue #6 (reason=session:swim_portal:fish_caught:key_pulse)
+12-15 08:01:22.635 12121 12121 I Sea03   : guide cue=4 t=16.418453 swimmer=2.4 local=2.3183286,2.2674296,-12.412201 alert=2 passes=2
+12-15 08:01:24.854 12121 12121 I StarPool: input=KEYCODE_H hudVisible=false
+12-15 08:01:25.018 12121 12121 I ReefSwim: input=KEYCODE_W crossed=false chapter=DEEP_OCEAN targetWorld=0.0,3.0
+12-15 08:01:25.019 12121 12121 I Sea03   : guide cue=5 t=18.802498 swimmer=2.4450002 local=2.3916514,2.2285662,-12.489084 alert=2 passes=2
+12-15 08:01:25.436 12121 12121 I ReefSwim: input=KEYCODE_W crossed=false chapter=DEEP_OCEAN targetWorld=0.0,3.6000001
+12-15 08:01:25.436 12121 12121 I Sea03   : guide cue=6 t=19.220083 swimmer=2.789601 local=2.5680447,2.0059152,-13.488014 alert=3 passes=3
+12-15 08:01:25.837 12121 12121 I ReefSwim: input=KEYCODE_W crossed=false chapter=DEEP_OCEAN targetWorld=0.0,4.2000003
+12-15 08:01:25.838 12121 12121 I Sea03   : guide cue=7 t=19.62104 swimmer=3.1440117 local=2.6953409,1.7635258,-14.37748 alert=2 passes=3
+12-15 08:01:26.327 12121 12121 I Sea03   : guide cue=7 t=20.110193 swimmer=3.5839698 local=2.8098538,1.6451885,-15.075125 alert=4 passes=6
+12-15 08:01:26.837 12121 12121 I Sea03   : guide cue=7 t=20.620878 swimmer=4.0099435 local=2.8798864,1.6187284,-15.453713 alert=4 passes=6
+12-15 08:01:27.050 12121 12121 I ReefSwim: settledWorld=0.0,4.2000003
+12-15 08:01:27.321 12121 12121 I Sea03   : guide cue=7 t=21.104822 swimmer=4.2000003 local=2.770509,1.6363903,-15.057436 alert=5 passes=7
+12-15 08:01:27.836 12121 12121 I Sea03   : guide cue=7 t=21.619043 swimmer=4.2000003 local=2.7094107,1.6790078,-14.825593 alert=5 passes=7
+12-15 08:01:28.320 12121 12121 I Sea03   : guide cue=7 t=22.103308 swimmer=4.2000003 local=2.6983504,1.6751199,-14.80649 alert=5 passes=7
+12-15 08:01:29.692 12121 12121 I StarPool: input=KEYCODE_1 chapter=SHALLOW_REEF
+12-15 08:01:29.695 12121 12121 I StarPool: StarPool chapter=SHALLOW_REEF via=key_1
+12-15 08:01:29.697 12121 12121 I Sea03   : Sea03Audio cue #7 (reason=session:key_1:fish_caught:key_pulse)

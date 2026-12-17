@@ -1,0 +1,31 @@
+# macOS & IDE
+.DS_Store
+*.iml
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Gradle & Android Build Outputs
+.gradle/
+.kotlin/
+**/build/
+app-proj/local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# PICO Spatial Editor Caches & Local Settings
+app-proj/editor-asset/UnderwaterContent/.CacheData/
+app-proj/editor-asset/UnderwaterContent/.Library/
+app-proj/editor-asset/UnderwaterContent/UserSettings/
+app-proj/editor-asset/UnderwaterContent/ModelView/
+
+# Temporary capture / recording files
+*.tmp
+*.log
