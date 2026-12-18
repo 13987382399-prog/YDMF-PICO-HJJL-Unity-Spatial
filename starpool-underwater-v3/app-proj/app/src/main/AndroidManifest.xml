@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- 双手划水前进；被拒绝时应用仍可用「前行」按钮操作 -->
+    <uses-permission android:name="com.picovr.permission.HAND_TRACKING" />
+
     <application
         android:name=".platform.SpatialApplication"
         android:dataExtractionRules="@xml/data_extraction_rules"

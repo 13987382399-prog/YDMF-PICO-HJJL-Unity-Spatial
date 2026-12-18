@@ -20,6 +20,7 @@ internal class SilverRun03 {
     private lateinit var lure:TransformComponent
     private var wispTr:TransformComponent? = null
     private var sim=Tide04()
+    private val cadence = ShoalCadence(sim.fish.size)
     private var last=0f
     private var logAt=0f
     private var logsLeft=0
@@ -67,7 +68,7 @@ internal class SilverRun03 {
     fun update(t:Float,s:SwimStepV3){
         if (!t.isFinite()) return
         val old=sim.cues
-        sim.advance(t-last,s.x,s.z,s.targetZ)
+        sim.advance(t-last,s.sceneX,s.z,s.targetZ)
         last=t
         if (sim.cues!=old){ logAt=t; logsLeft=6 }
         if (logsLeft>0 && t>=logAt) {
@@ -78,14 +79,27 @@ internal class SilverRun03 {
         }
         for(i in rigs.indices) {
             val r=rigs[i]; val f=sim.fish[i]
+            if (!cadence.due(i, t, f.x + s.sceneX, f.z + s.z, f.response >= 0f)) continue
             r.tr.setPosition(Vector3(f.x,f.y,f.z))
             r.tr.setQuaternion(EulerAngles(f.bank,f.yaw*57.29578f,f.pitch*57.29578f).toQuat())
             r.mat.setParameter("phase",-1f-f.beat)
             r.mat.setParameter("turnBend",f.bend)
             r.mat.setParameter("swimFreq",f.hz)
         }
-        lure.setPosition(Vector3(sim.guideX,sim.guideY,sim.guideZ))
-        wispTr?.setPosition(Vector3(0f,0.025f*kotlin.math.sin(t*0.72f),0f))
+        val blend = DeepRoute.ease(s.z / 6f)
+        fun align(value: Float, end: Float) = value + (end - value) * blend
+        lure.setPosition(Vector3(align(sim.guideX,DeepRoute.STAR_X),align(sim.guideY,DeepRoute.STAR_Y),align(sim.guideZ,DeepRoute.STAR_Z)))
+        val size = 1f - 0.97f * DeepRoute.ease((s.z - 8.8f)/2.85f)
+        lure.setScaleVector(Vector3(size,size,size))
+        // Pull the last stretch of the thread into the star instead of drawing it through her face.
+        val consumed = .999f * DeepRoute.ease((s.z - 9f)/2.7f)
+        val span = 1f - consumed
+        wispTr?.apply {
+            setScaleVector(Vector3(span,span,span))
+            setPosition(Vector3(DeepRoute.STAR_X * consumed,
+                DeepRoute.STAR_Y * consumed + span * .025f*kotlin.math.sin(t*.72f),
+                DeepRoute.STAR_Z * consumed))
+        }
         for(i in bubbles.indices) {
             val b=sim.bubbles[i]; val r=b.radius.coerceAtLeast(.00001f)
             bubbles[i].setPosition(Vector3(b.x,b.y,b.z))

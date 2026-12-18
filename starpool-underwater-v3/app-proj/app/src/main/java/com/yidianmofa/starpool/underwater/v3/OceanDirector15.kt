@@ -77,26 +77,20 @@ internal class OceanDirector15 {
     // Quiet low outer cliff reef shark
     val shark = Swimmer(
         waypoints = listOf(
-            Waypoint(6.40f, 1.96f, -14.80f),
-            Waypoint(2.90f, 2.04f, -13.40f),
-            Waypoint(7.80f, 1.92f, -16.40f),
-            Waypoint(4.60f, 2.08f, -15.60f),
+            Waypoint(11.40f, 2.96f, -22.80f),
+            Waypoint(9.90f, 3.04f, -20.40f),
+            Waypoint(14.80f, 2.92f, -24.40f),
+            Waypoint(12.60f, 3.08f, -25.60f),
         ),
         maxSpeed = 0.76f, minSpeed = 0.28f, baseHz = 2.55f, speedHz = 2.15f,
         bankScale = 15f, burstPeriod = 5.8f, seed = 1.9f,
     )
 
-    // Colossal deep-abyss humpback whale gliding high along a wide 6-point open-ocean oval (no hairpin turns)
+    // The long axis keeps turns well beyond the center of the viewer's field.
+    private var whaleAngle = START_ANGLE
     val whale = Swimmer(
-        waypoints = listOf(
-            Waypoint(-5.20f, 4.35f, -19.80f),
-            Waypoint( 2.60f, 4.75f, -17.80f),
-            Waypoint(11.40f, 4.55f, -19.80f),
-            Waypoint(12.20f, 4.10f, -25.80f),
-            Waypoint( 2.50f, 4.20f, -27.40f),
-            Waypoint(-8.80f, 4.05f, -24.40f),
-        ),
-        maxSpeed = 1.45f, minSpeed = 0.85f, baseHz = 1.25f, speedHz = 0.45f,
+        waypoints = listOf(Waypoint(-13.05f, 8.61f, -30.96f)),
+        maxSpeed = 1.04f, minSpeed = 0.64f, baseHz = 1.25f, speedHz = 0.45f,
         bankScale = 10f, burstPeriod = 11.5f, seed = 0.4f,
     )
 
@@ -112,6 +106,7 @@ internal class OceanDirector15 {
     private var mantaSwoop = 0f
     private var mantaBoostTimer = 0f
     private var whaleSongTimer = 0f
+    private var passageTime = 0f
     private var heroJellyDrift = 0f
 
     init {
@@ -123,10 +118,10 @@ internal class OceanDirector15 {
         val elapsed = min(0.12f, dt)
         val n = ceil(elapsed * 60f).toInt().coerceIn(1, 8)
         val h = elapsed / n
-        val px = -side.coerceIn(-0.6f, 0.6f)
-        val d = depth.coerceIn(-1.8f, 4.2f)
+        val px = -side.coerceIn(-3.4f, 0.6f)
+        val d = depth.coerceIn(-1.8f, DeepRoute.END)
         val pz = -d
-        val py = 1.63f + 0.115f * d
+        val py = 1.63f + DeepRoute.lift(d)
         val resp = satD(jellyTapResponse)
 
         for (k in 1..n) {
@@ -200,6 +195,17 @@ internal class OceanDirector15 {
         manta.state = "SWOOP_PASS"
     }
 
+    /** 刚沉到深处的静止时刻：让鲸从左侧远处缓缓横过正前方 */
+    fun cueWhalePass() {
+        passageTime = 35f
+        whaleAngle = START_ANGLE
+        whaleSongTimer = 0f
+        whale.beat = 0f
+        whale.pitch = 0f
+        whale.bank = 0f
+        updateWhale(0f)
+    }
+
     fun triggerWhaleSong() {
         whaleSongTimer = 3.5f
     }
@@ -250,39 +256,43 @@ internal class OceanDirector15 {
         val w = whale
         if (whaleSongTimer > 0f) whaleSongTimer = (whaleSongTimer - h).coerceAtLeast(0f)
         val songNod = if (whaleSongTimer > 0f) 0.08f * sin((3.5f - whaleSongTimer) * 1.9f) else 0f
-        val wp = w.waypoints[w.wpIndex]
-        val dwp = sqrt(sqD(wp.x - w.x) + sqD(wp.y - w.y) + sqD(wp.z - w.z))
-        if (dwp < 2.4f) w.wpIndex = (w.wpIndex + 1) % w.waypoints.size
-        val target = w.waypoints[w.wpIndex]
-
-        val cur = OceanMediumField15.currentAt(w.x, w.y, w.z, clock)
-        val g = glideEnvelope(w)
-        val desiredSpeed = w.minSpeed + (w.maxSpeed - w.minSpeed) * g
-        val dx = target.x - w.x
-        val dy = target.y + 0.030f * sin(w.beat - 0.9f) - w.y
-        val dz = target.z - w.z
-        val dist = max(0.001f, sqrt(dx * dx + dy * dy + dz * dz))
-        val accel = min(1f, h * (0.65f + 0.40f * g))
-        w.vx += ((dx / dist) * desiredSpeed + cur.x * 0.12f - w.vx) * accel
-        w.vy += ((dy / dist) * desiredSpeed * 0.72f + cur.y * 0.10f - w.vy) * accel
-        w.vz += ((dz / dist) * desiredSpeed + cur.z * 0.12f - w.vz) * accel
-        w.x += w.vx * h
-        w.y += w.vy * h
-        w.z += w.vz * h
-
-        val speed = sqrt(w.vx * w.vx + w.vz * w.vz)
+        passageTime = (passageTime - h).coerceAtLeast(0f)
+        val u = w.beat
+        val phase = 3f*u + .82f*sin(u-.8f) + .22f*sin(2f*u-.3f)
+        val effort = .27f + .73f*easeD(.63f + .61f*cos(u-1.35f))
+        val cruise = 1f - easeD(passageTime / 15f)
+        val speed = w.minSpeed + .23f*cruise + effort*(.072f + .075f*sin(phase-1.1f))
+        // Move along the tangent, keeping both the fins and flukes behind the far reef.
+        val radiusX = 32f
+        val radiusZ = 22.5f
+        val tangent = hypot(radiusX * cos(whaleAngle), radiusZ * sin(whaleAngle))
+        whaleAngle = (whaleAngle + h * speed / tangent) % TAU_D
+        val s = sin(whaleAngle)
+        val c = cos(whaleAngle)
+        val rate = speed / hypot(radiusX * c, radiusZ * s)
+        val dive = 4f * whaleAngle + .55f
+        w.x = radiusX * s
+        w.z = -51.5f + radiusZ * c
+        w.y = 7.78f - .92f * sin(dive) + .28f * sin(u)
+        w.vx = radiusX * c * rate
+        w.vz = -radiusZ * s * rate
         w.lastSpeed = speed
-        val heading = atan2(-w.vz, w.vx)
-        val da = atan2(sin(heading - w.yaw), cos(heading - w.yaw))
-        val turn = if (speed > 0.05f) (da * 1.15f).coerceIn(-0.32f, 0.32f) else 0f
-        w.yaw += turn * h
-        w.bend += (turn * 0.38f - w.bend) * min(1f, h * 2.0f)
-        w.bank = (-w.bend * w.bankScale).coerceIn(-12f, 12f)
-        val targetPitch = (atan2(w.vy, max(0.25f, speed)) + 0.045f * cos(w.beat - 0.4f) + songNod).coerceIn(-0.22f, 0.22f)
-        w.pitch += (targetPitch - w.pitch) * min(1f, h * 2.2f)
-        val targetHz = w.baseHz + g * w.speedHz + abs(w.bend) * 0.18f
-        w.hz += (targetHz - w.hz) * min(1f, h * 1.8f)
-        w.beat = (w.beat + w.hz * h) % TAU_D
+        val beatRate = TAU_D * whalePlaybackSpeed / 20f
+        w.vy = -3.68f * cos(dive)*rate + .28f * cos(u)*beatRate
+        w.yaw = atan2(-w.vz, w.vx) + .035f*sin(u+.6f)
+        w.bend = radiusX * radiusZ * rate / (tangent * tangent)
+        w.bank = -w.bend * w.bankScale + 4.6f*sin(u-.45f) + 1.2f*sin(phase)
+        val targetPitch = atan2(w.vy, speed) + .02f*effort*cos(phase) + songNod
+        w.pitch += (targetPitch - w.pitch) * min(1f, h * 1.6f)
+        w.beat = (w.beat + h * beatRate) % TAU_D
+    }
+
+    val whalePlaybackSpeed: Float get() = 0.60f + 0.45f * whale.lastSpeed
+
+    companion object {
+        const val DOME_RADIUS = 90f
+        const val SURFACE_HEIGHT = 20f
+        private const val START_ANGLE = -0.42f
     }
 
     private fun updateJellies(h: Float, px: Float, pz: Float, resp: Float) {

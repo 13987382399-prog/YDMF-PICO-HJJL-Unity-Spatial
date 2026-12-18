@@ -91,7 +91,7 @@ internal fun handleStarPoolKeyEvent(event: KeyEvent): Boolean {
         KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_DPAD_RIGHT,
         KeyEvent.KEYCODE_R, KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_2,
         KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_SPACE,
-        KeyEvent.KEYCODE_F, KeyEvent.KEYCODE_M, KeyEvent.KEYCODE_H -> true
+        KeyEvent.KEYCODE_J, KeyEvent.KEYCODE_X, KeyEvent.KEYCODE_F, KeyEvent.KEYCODE_M, KeyEvent.KEYCODE_H -> true
         else -> false
     }
     if (!handled) return false
@@ -119,6 +119,7 @@ internal fun handleStarPoolKeyEvent(event: KeyEvent): Boolean {
                 Log.i("ReefSwim", "input=${KeyEvent.keyCodeToString(key)} targetWorld=${s.targetX},${s.targetZ}")
             }
             KeyEvent.KEYCODE_R -> {
+                if (session.inputLocked) StarPoolHub.onReplayKey?.invoke()
                 session.homeSwim()
                 val s = session.activeSwim
                 Log.i("ReefSwim", "input=KEYCODE_R targetWorld=${s.targetX},${s.targetZ}")
@@ -139,6 +140,8 @@ internal fun handleStarPoolKeyEvent(event: KeyEvent): Boolean {
                 session.triggerEcoPulse(System.nanoTime(), "key_pulse")
                 Log.i("StarPool", "input=KEYCODE_PULSE count=${session.pulseCount} chapter=${session.chapter}")
             }
+            KeyEvent.KEYCODE_J -> StarPoolHub.onJellyTap?.invoke()
+            KeyEvent.KEYCODE_X -> StarPoolHub.onExploreKey?.invoke()
             KeyEvent.KEYCODE_F -> {
                 StarPoolHub.onQuickInteract?.invoke(session.chapter)
                 Log.i("StarPool", "input=KEYCODE_F chapter=${session.chapter}")

@@ -5,6 +5,50 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OceanDynamics15Test {
+    @Test fun whaleFitsInsideWaterAndClearsTheRidgeForAFullOrbit() {
+        val dir = OceanDirector15()
+        dir.cueWhalePass()
+        val w = dir.whale
+        // Sampled radius of the skinned 14x whale is 9.34 m including fins.
+        val radius = 9.5f
+        var rolledLeft = false
+        var rolledRight = false
+        var returned = false
+        repeat(260 * 30) { frame ->
+            dir.advance(1f / 30f, 0f, 0f, 0f)
+            assertTrue(sqrt(w.x*w.x + w.y*w.y + w.z*w.z) + radius < OceanDirector15.DOME_RADIUS)
+            assertTrue(w.y + radius < OceanDirector15.SURFACE_HEIGHT)
+            // The lateral reach is 6.21 m. Account for yaw at the edges.
+            val front = 6.3f + 9.3f*kotlin.math.abs(kotlin.math.sin(w.yaw))
+            assertTrue("rock clearance at $frame", w.z + minOf(radius, front) < -20.44f)
+            if (w.bank < -3f) rolledLeft = true
+            if (w.bank > 3f) rolledRight = true
+            if (frame > 4500 && w.x < 0f && w.z > -32f) returned = true
+        }
+        assertTrue(rolledLeft && rolledRight && returned)
+    }
+
+    @Test fun whaleCrossesOnceAndTurnsOffStage() {
+        val dir = OceanDirector15()
+        dir.cueWhalePass()
+        val w = dir.whale
+        var crossings = 0
+        var previous = w.x
+        assertTrue(dir.whalePlaybackSpeed in 0.85f..0.98f)
+        repeat(70 * 60) { tick ->
+            dir.advance(1f / 60f,0f,0f,0f)
+            if (previous < 0f && w.x >= 0f) {
+                crossings++
+                assertTrue(tick / 60 in 17..22)
+            }
+            assertTrue(kotlin.math.abs(w.x - previous) < 0.019f)
+            if (w.vx < 0f) assertTrue(w.z < -38f)
+            assertTrue(w.vx*kotlin.math.cos(w.yaw)-w.vz*kotlin.math.sin(w.yaw) > 0.5f)
+            previous = w.x
+        }
+        assertEquals(1,crossings)
+    }
+
     @Test
     fun waterMediumFieldAndReefProfile() {
         val c0 = OceanMediumField15.currentAt(0.5f, 2.4f, -6.0f, 0f)
@@ -99,7 +143,7 @@ class OceanDynamics15Test {
             val dx = dyn.manta.x - 0.5f
             val dz = dyn.manta.z + 4.2f
             assertTrue("Manta kept personal space", sqrt(dx * dx + dz * dz) > 1.85f)
-            assertTrue("Whale stays in wide abyss oval", dyn.whale.z in -29.0f..-16.5f)
+            assertTrue("Whale stays in wide abyss oval", dyn.whale.z in -31f..-28.99f)
             assertTrue("Whale bend bounded", kotlin.math.abs(dyn.whale.bend) < 0.25f)
         }
         val wdx = dyn.whale.x - whaleStartX

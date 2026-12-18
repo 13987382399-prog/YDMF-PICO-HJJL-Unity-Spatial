@@ -12,6 +12,7 @@ import com.pico.spatial.core.math.EulerAngles
 import com.pico.spatial.core.math.Vector3
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
@@ -27,11 +28,14 @@ internal class OceanLife15 {
     private class JellyRig(val tr: TransformComponent, val mat: ShaderGraphMaterial, var lastPhase: Float = -1f)
 
     private var boids = FluidBoids15()
+    private val cadence = ShoalCadence(boids.boids.size)
+    private var lastPart = Float.NaN
+    private var lastBend = Float.NaN
     private var director = OceanDirector15()
 
     private val boidRigs = ArrayList<EntityRig>(32)
     private val interactiveBoidList = ArrayList<Pair<Int, Entity>>(12)
-    private val streamMats = ArrayList<ShaderGraphMaterial>(10)
+    private val streams = ArrayList<EntityRig>(10)
     private lateinit var turtleRig: EntityRig
     private lateinit var mantaRig: EntityRig
     private lateinit var sharkRig: EntityRig
@@ -54,12 +58,14 @@ internal class OceanLife15 {
     val boidEntities: List<Pair<Int, Entity>>
         get() = interactiveBoidList
 
-    suspend fun spawn(add: (Entity) -> Unit, bundle: AssetBundle) = coroutineScope {
+    suspend fun spawn(add: (Entity) -> Unit, bundle: AssetBundle, addReef: (Entity) -> Unit) = coroutineScope {
         boids = FluidBoids15()
         director = OceanDirector15()
         boidRigs.clear()
         interactiveBoidList.clear()
-        streamMats.clear()
+        streams.clear()
+        lastPart = Float.NaN
+        lastBend = Float.NaN
         jellyRigs.clear()
         plumeTransforms.clear()
         heroJellyEntity = null
@@ -105,7 +111,7 @@ internal class OceanLife15 {
                 setScaleVector(Vector3(1f, 1f, 1f))
                 setQuaternion(EulerAngles(0f, 0f, 0f).toQuat())
             }
-            add(e)
+            addReef(e)
         }
 
         val clusterProtos = HashMap<String, Entity>(uniqueClusterMeshes.size)
@@ -114,7 +120,8 @@ internal class OceanLife15 {
         }
         val clusterCloneOpts = Entity.CloneOptions(recursive = true, shouldShareMaterialInstance = true)
         val usedProto = HashSet<String>(uniqueClusterMeshes.size)
-        for (spec in FloraLayout15.clusteredSpecs) {
+        for ((index, spec) in FloraLayout15.clusteredSpecs.withIndex()) {
+            if (index % 6 == 0) delay(8L)
             val proto = clusterProtos.getValue(spec.mesh)
             val e = if (usedProto.add(spec.mesh)) {
                 proto
@@ -127,7 +134,7 @@ internal class OceanLife15 {
                 setScaleVector(Vector3(spec.scale, spec.scale, spec.scale))
                 setQuaternion(EulerAngles(spec.pitchX, spec.yawDeg, spec.rollZ).toQuat())
             }
-            add(e)
+            addReef(e)
         }
 
         fun bindLoadedFish(e: Entity, sx: Float, sy: Float = sx, sz: Float = sx): EntityRig {
@@ -145,6 +152,7 @@ internal class OceanLife15 {
         val protoBoid = boidProtoDef.await()
         val boidCloneOpts = Entity.CloneOptions(recursive = true, shouldShareMaterialInstance = false)
         for ((idx, b) in boids.boids.withIndex()) {
+            if (idx % 6 == 0) delay(8L)
             val k = b.scale
             val e = if (idx == 0) {
                 protoBoid
@@ -160,7 +168,7 @@ internal class OceanLife15 {
         }
 
         for ((_, def) in streamDefs) {
-            streamMats.add(bindLoadedFish(def.await(), 1f).mat)
+            streams.add(bindLoadedFish(def.await(), 1f))
         }
 
         val turtleEnt = turtleDef.await()
@@ -175,7 +183,7 @@ internal class OceanLife15 {
 
         // Native 12-bone skeletal humpback whale: preserve glTF PBR + skeletal skinning
         val whaleEnt = whaleDef.await()
-        whaleEnt.components.get<TransformComponent>()?.setScaleVector(Vector3(11.5f, 11.5f, 11.5f))
+        whaleEnt.components.get<TransformComponent>()?.setScaleVector(Vector3(14f, 14f, 14f))
         if (whaleEnt.enableSpatialTap(2.6f, 0f, "whale")) heroWhaleEntity = whaleEnt
         add(whaleEnt)
         whaleTr = whaleEnt.components.get<TransformComponent>()
@@ -255,6 +263,7 @@ internal class OceanLife15 {
 
         for (i in boidRigs.indices) {
             val b = boids.boids[i]
+            if (!cadence.due(i, t, b.x + swimX, b.z + swimZ, b.id == boids.caughtBoidId)) continue
             val rig = boidRigs[i]
             rig.tr.setPosition(Vector3(b.x, b.y, b.z))
             rig.tr.setQuaternion(EulerAngles(b.bank, b.yaw * 57.29578f, b.pitch * 57.29578f).toQuat())
@@ -263,8 +272,15 @@ internal class OceanLife15 {
             rig.mat.setParameter("swimFreq", b.swimFreq)
         }
 
-        for (mat in streamMats) {
-            mat.setParameter("turnBend", boids.streamParting)
+        val part = DeepRoute.ease((swimZ-2f)/5f)
+        if (part != lastPart) {
+            lastPart = part
+            val offset = Vector3(part*3.8f, .38f*part, -1.2f*part)
+            for (stream in streams) stream.tr.setPosition(offset)
+        }
+        if (!lastBend.isFinite() || kotlin.math.abs(lastBend - boids.streamParting) >= .002f) {
+            lastBend = boids.streamParting
+            for (stream in streams) stream.mat.setParameter("turnBend", lastBend)
         }
 
         applySwimmer(turtleRig, director.turtle)
@@ -276,8 +292,7 @@ internal class OceanLife15 {
             setPosition(Vector3(w.x, w.y, w.z))
             setQuaternion(EulerAngles(w.bank, w.yaw * 57.29578f, w.pitch * 57.29578f).toQuat())
         }
-        val speedNorm = ((w.lastSpeed - 0.85f) / 0.60f).coerceIn(0f, 1f)
-        whaleAnimCtrl?.setSpeed(0.75f + 0.45f * speedNorm)
+        whaleAnimCtrl?.setSpeed(director.whalePlaybackSpeed)
 
         for (i in jellyRigs.indices) {
             val rig = jellyRigs[i]
@@ -324,6 +339,14 @@ internal class OceanLife15 {
     fun triggerMantaSwoop() {
         director.triggerMantaSwoop()
         Log.i("StarPoolInteract", "manta action=swoop")
+    }
+
+    val jellyCenter get() = director.jellies.first().let { Vector3(it.x, it.y, it.z) }
+    val whaleX get() = director.whale.x
+    val whaleZ get() = director.whale.z
+    fun cueWhalePass() {
+        director.cueWhalePass()
+        whaleAnimCtrl?.setTime(0f)
     }
 
     fun triggerWhaleSong() {

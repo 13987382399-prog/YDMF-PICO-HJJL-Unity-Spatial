@@ -7,6 +7,7 @@ import com.pico.spatial.core.ecs.resource.AssetBundle
 import com.pico.spatial.core.ecs.resource.BlendingMode
 import com.pico.spatial.core.ecs.resource.MaterialCullingMode
 import com.pico.spatial.core.ecs.resource.ShaderGraphMaterial
+import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.EulerAngles
 import kotlinx.coroutines.Dispatchers
@@ -218,8 +219,21 @@ object EnvironmentBuilderV3 {
                 components.get<TransformComponent>()?.setQuaternion(EulerAngles(45f, 145f, 0f).toQuat())
             },
         )
-        val skyDome = skyDef.await(); applyMaterialTreeV3(skyDome, matSky); addEntity(skyDome)
-        val oceanSurface = oceanDef.await(); applyMaterialTreeV3(oceanSurface, matOcean); addEntity(oceanSurface)
+        val skyDome = skyDef.await()
+        val oceanSurface = oceanDef.await()
+        if (sea03) {
+            // The shallow dome (26 m) and surface (4.35 m) intersect the deep whale path.
+            val scale = OceanDirector15.DOME_RADIUS / 26f
+            skyDome.components.get<TransformComponent>()?.setScaleVector(Vector3(scale,scale,scale))
+            oceanSurface.components.get<TransformComponent>()?.apply {
+                setPosition(Vector3(0f, OceanDirector15.SURFACE_HEIGHT - 4.35f, 0f))
+                setScaleVector(Vector3(scale, 1f, scale))
+            }
+        }
+        applyMaterialTreeV3(skyDome, matSky)
+        addEntity(skyDome)
+        applyMaterialTreeV3(oceanSurface, matOcean)
+        addEntity(oceanSurface)
         val seabed = sandDef.await(); applyMaterialTreeV3(seabed, matSand); addEntity(seabed)
         val rocks = rockDef.await(); applyMaterialTreeV3(rocks, matRock); addEntity(rocks)
         val seagrass = grassDef.await(); applyMaterialTreeV3(seagrass, matSeagrass); addEntity(seagrass)

@@ -7,6 +7,7 @@ import math
 import struct
 from pathlib import Path
 import numpy as np
+from whale_skin import REST, PARENTS, build_skin_weights
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -186,58 +187,6 @@ def color_grade_texture(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
-def smoothstep(edge0, edge1, x):
-    t = np.clip((x - edge0) / max(1e-6, edge1 - edge0), 0.0, 1.0)
-    return t * t * (3.0 - 2.0 * t)
-
-
-def build_skin_weights(pos: np.ndarray, joint_pos: np.ndarray):
-    # 12 joints:
-    # 0:Root, 1:Head, 2:Spine1, 3:Spine2, 4:Spine3, 5:Peduncle1, 6:Peduncle2, 7:Fluke,
-    # 8:Pec_L_Upper, 9:Pec_L_Tip, 10:Pec_R_Upper, 11:Pec_R_Tip
-    n_v = len(pos)
-    raw_w = np.zeros((n_v, 12), dtype=np.float64)
-
-    x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
-
-    # Axial chain joints along X (indices 1, 0, 2..7 sorted by X: Head(+0.36) .. Fluke(-0.57))
-    spine_ids = [1, 0, 2, 3, 4, 5, 6, 7]
-    spine_xs = joint_pos[spine_ids, 0]
-    sigma_spine = np.array([0.13, 0.12, 0.105, 0.105, 0.10, 0.09, 0.08, 0.085])
-
-    for k, jid in enumerate(spine_ids):
-        raw_w[:, jid] = np.exp(-0.5 * ((x - spine_xs[k]) / sigma_spine[k]) ** 2)
-    # Clamp ahead of Head to Head, behind Fluke to Fluke
-    raw_w[:, 1] += smoothstep(spine_xs[0], spine_xs[0] + 0.15, x) * 1.5
-    raw_w[:, 7] += smoothstep(spine_xs[-1], spine_xs[-1] - 0.10, x) * 1.5
-
-    # Pectoral wing weights (mask strictly on laterally flaring flippers)
-    for side_s, j_up, j_tip in ((1.0, 8, 9), (-1.0, 10, 11)):
-        az = side_s * z
-        m_wing = (
-            smoothstep(0.11, 0.19, az)
-            * smoothstep(-0.02, 0.08, x)
-            * (1.0 - smoothstep(0.36, 0.44, x))
-            * (1.0 - smoothstep(0.01, 0.08, y))
-        )
-        u_span = np.clip((az - 0.12) / 0.27, 0.0, 1.0)
-        w_up = m_wing * (1.0 - smoothstep(0.30, 0.85, u_span))
-        w_tip = m_wing * smoothstep(0.25, 0.88, u_span)
-        # Attenuate spine dominance proportionally where wing owns the vertex
-        keep = 1.0 - 0.94 * m_wing
-        raw_w[:, :8] *= keep[:, None]
-        raw_w[:, j_up] = w_up
-        raw_w[:, j_tip] = w_tip
-
-    # Keep top-4 weights per vertex and normalize to exact sum 1.0
-    top4_idx = np.argsort(-raw_w, axis=1)[:, :4]
-    top4_w = np.take_along_axis(raw_w, top4_idx, axis=1)
-    sums = np.sum(top4_w, axis=1, keepdims=True)
-    top4_w = np.where(sums > 1e-8, top4_w / np.maximum(sums, 1e-8), np.array([[1.0, 0.0, 0.0, 0.0]]))
-    top4_idx = np.where(sums > 1e-8, top4_idx, 0)
-    return top4_idx.astype(np.uint8), top4_w.astype(np.float32)
-
-
 def quat_axis_angle(axis, angle):
     ha = 0.5 * angle
     s = np.sin(ha)
@@ -348,23 +297,8 @@ def export_glb():
         "Peduncle1", "Peduncle2", "Fluke",
         "Pec_L_Upper", "Pec_L_Tip", "Pec_R_Upper", "Pec_R_Tip",
     ]
-    parents = [-1, 0, 0, 2, 3, 4, 5, 6, 0, 8, 0, 10]
-    joint_pos = np.array([
-        [0.08, 0.00, 0.00],   # 0 Root (mid-chest)
-        [0.36, 0.00, 0.00],   # 1 Head
-        [-0.06, 0.03, 0.00],  # 2 Spine1
-        [-0.18, 0.06, 0.00],  # 3 Spine2
-        [-0.30, 0.08, 0.00],  # 4 Spine3
-        [-0.41, 0.09, 0.00],  # 5 Peduncle1
-        [-0.50, 0.09, 0.00],  # 6 Peduncle2
-        [-0.57, 0.09, 0.00],  # 7 Fluke
-        [0.22, -0.02, 0.13],  # 8 Pec_L_Upper
-        [0.16, -0.10, 0.30],  # 9 Pec_L_Tip
-        [0.22, -0.02, -0.13], # 10 Pec_R_Upper
-        [0.16, -0.10, -0.30], # 11 Pec_R_Tip
-    ], dtype=np.float64)
-
-    joints_idx, joints_w = build_skin_weights(pos, joint_pos)
+    parents, joint_pos = PARENTS, REST
+    joints_idx, joints_w = build_skin_weights(pos)
 
     # Seamless 150-frame @ 30fps (5.0s) cetacean swim loop
     n_frames = 151

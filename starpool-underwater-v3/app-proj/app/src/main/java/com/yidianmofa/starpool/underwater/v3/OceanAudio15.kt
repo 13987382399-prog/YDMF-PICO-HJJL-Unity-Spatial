@@ -19,6 +19,8 @@ internal object OceanAudio15 : Application.ActivityLifecycleCallbacks {
     private var ambient: MediaPlayer? = null
     private var cue: MediaPlayer? = null
     private var foreground = true
+    val canNarrate get() = foreground && !muted
+    var narrating = false
     private var muted = false
     private var failed = false
     private var active = false
@@ -166,7 +168,7 @@ internal object OceanAudio15 : Application.ActivityLifecycleCallbacks {
             val depthNorm = (swimZ / 4.2f).coerceIn(0f, 1f)
             val swell = 0.04f * sin(clock * 0.45f)
             val baseGain = if (isDeepChapter) 0.58f - 0.10f * depthNorm else 0.46f
-            val targetGain = (baseGain + swell).coerceIn(0.32f, 0.68f)
+            val targetGain = (baseGain + swell).coerceIn(0.32f, 0.68f) * if (narrating) 0.38f else 1f
             gain += (targetGain - gain) * h * 1.65f
             val targetBlend = if (isDeepChapter) 1f else 0f
             chapterBlend += (targetBlend - chapterBlend) * (h * 0.55f).coerceAtMost(1f)

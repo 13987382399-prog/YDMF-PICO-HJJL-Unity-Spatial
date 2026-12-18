@@ -57,9 +57,9 @@ class HeroJellyfishSystemV3 {
 
     // The caller supplies a smooth 0..1 envelope; the idle path never writes a material
     // uniform. Both propulsion and the trailing wake share the GPU clock, not this clock.
-    fun update(timeSec: Float, response: Float = 0f) {
+    fun update(timeSec: Float, response: Float = 0f, near: Float = 0f, breath: Float = 0f, swimZ: Float = 0f) {
         val entity = heroEntity ?: return
-        val attention = if (response.isFinite()) response.coerceIn(0f, 1f) else 0f
+        val attention = if (response.isFinite()) max(response.coerceIn(0f, 1f), breath * 0.68f) else 0f
         if (attention != lastResponse) {
             // In Mat_JellyProcedural the existing phase input advances the stroke by up
             // to 0.40 rad and provides the matching tissue highlight. LookDev keeps 0.
@@ -71,7 +71,8 @@ class HeroJellyfishSystemV3 {
         val x = basePos.x + flow.x * 0.16f + 0.07f * cos(timeSec * 0.26f + basePhase)
         val y = basePos.y + slowDriftY + attention * 0.085f
         val z = basePos.z + flow.z * 0.14f + attention * 0.095f
-        position = Vector3(x, y, z)
+        position = Vector3(x*(1f-near)-0.145f*near, y*(1f-near)+(1.65f+0.045f*breath)*near,
+            z*(1f-near)-(.90f+swimZ)*near)
 
         // The bell turns toward the viewer; the camera remains untouched.
         val tiltX = -6f + 4.5f * sin(timeSec * 0.40f + basePhase) + 6f * attention
@@ -79,6 +80,8 @@ class HeroJellyfishSystemV3 {
         val yaw = 14f + 9f * sin(timeSec * 0.22f + basePhase)
         entity.components.get<TransformComponent>()?.apply {
             setPosition(this@HeroJellyfishSystemV3.position)
+            val size = 0.91f + (0.35f + 0.11f * breath - 0.91f) * near
+            setScaleVector(Vector3(size, size, size))
             setQuaternion(EulerAngles(tiltX, yaw, tiltZ).toQuat())
         }
     }
@@ -90,7 +93,8 @@ internal class BackgroundJelliesV3 {
                             val scale: Float, val phase: Float, val tilt: Float)
     private val specs = listOf(
         Spec(-1.06f, 1.12f, -6.60f, 0.59f, 0.84f, -15f),
-        Spec( 0.08f, 2.05f, -7.90f, 0.91f, 1.73f,   9f),
+        // 原在正中 (0.08, 2.05)，会和引路光球叠在一起，挪到右侧让出视线
+        Spec( 1.45f, 2.50f, -7.90f, 0.91f, 1.73f,   9f),
         Spec( 2.51f, 1.87f, -6.92f, 0.93f, 2.48f, -11f),
     )
     private val transforms = mutableListOf<Pair<Spec, TransformComponent>>()
@@ -290,6 +294,7 @@ private class FishRigV3(val entity: Entity, val material: ShaderGraphMaterial)
 
 class FishSchoolSystemV3(private val rng: Random = Random(WorldSeedV3.SEED + 808L)) {
     private val rigs = mutableListOf<FishRigV3>()
+    internal val leadFish get() = rigs.firstOrNull()?.entity
     private var motion = ReefMotionV3(0)
     private val deg = (180.0 / PI).toFloat()
 
@@ -311,10 +316,65 @@ class FishSchoolSystemV3(private val rng: Random = Random(WorldSeedV3.SEED + 808
         }
     }
 
+    private val escorts = arrayOfNulls<Vector3>(5)
+    private val headings = FloatArray(5) { PI.toFloat() }
+    private var influence = 0f
+
+    internal fun guide(story: SevenActs, lights: PalmLights, swim: SwimStepV3, dt: Float, t: Float) {
+        val returning = story.act == Act.RETURN
+        val following = story.act == Act.FISH || story.act == Act.DESCENT || returning || story.act == Act.FREE
+        val h = dt.coerceIn(0f,0.1f)
+        influence = (influence + h * if (following) 0.32f else -0.22f).coerceIn(0f,1f)
+        if (influence == 0f) {
+            if (escorts[0] != null) {
+                for (i in escorts.indices) {
+                    val s = motion.fish.getOrNull(i)?.scale ?: continue
+                    rigs.getOrNull(i)?.entity?.components?.get<TransformComponent>()?.setScaleVector(Vector3(s,s,s))
+                }
+                escorts.fill(null)
+            }
+            return
+        }
+        val hand = lights.palm
+        val wait = (story.act == Act.FISH && story.time < 34f) || story.act == Act.FREE
+        val fear = lights.alarm
+        for (i in escorts.indices) {
+            val fish = motion.fish.getOrNull(i) ?: continue
+            val old = escorts[i] ?: Vector3(fish.x,fish.y,fish.z)
+            val phase = t * 0.68f + i*1.4f
+            val side = if (i%2 == 0) 1f else -1f
+            val close = i == 0 && hand != null && wait
+            val x = if (close) hand!!.x.coerceIn(-0.65f,0.65f) else 0.27f*sin(phase) + side*(0.14f+i*0.17f)
+            val y = if (close) (hand!!.y+0.13f).coerceIn(1.16f,1.86f) else 1.59f + 0.12f*cos(phase) + 0.04f*i
+            val z = if (close) (hand!!.z-0.16f).coerceIn(-1.2f,-0.57f) else -1.28f-i*0.22f+0.12f*cos(phase)
+            val dx = x + side*fear*0.8f - swim.x - old.x
+            val dy = y - old.y
+            val dz = z - fear - swim.z - old.z
+            val k = min(h*(1.6f+fear*2f),h*(0.54f+fear)/max(0.001f,sqrt(dx*dx+dy*dy+dz*dz)))
+            escorts[i] = Vector3(old.x+dx*k,old.y+dy*k,old.z+dz*k)
+            if (hypot(dx,dz)>0.05f) {
+                val diff = atan2(-dz,dx)-headings[i]
+                headings[i] += atan2(sin(diff),cos(diff)).coerceIn(-h*2.4f,h*2.4f)
+            }
+        }
+    }
+
     @Suppress("UNUSED_PARAMETER")
     fun update(dtRaw: Float, timeSec: Float) {
         motion.advance(dtRaw)
-        for (i in rigs.indices) pose(rigs[i], motion.fish[i])
+        for (i in rigs.indices) {
+            val fish = motion.fish[i]
+            pose(rigs[i], fish)
+            val p = escorts.getOrNull(i) ?: continue
+            rigs[i].entity.components.get<TransformComponent>()?.apply {
+                val f = influence
+                setPosition(Vector3(fish.x+(p.x-fish.x)*f, fish.y+(p.y-fish.y)*f, fish.z+(p.z-fish.z)*f))
+                val d = headings[i]-fish.yaw
+                setQuaternion(EulerAngles(0f, (fish.yaw+atan2(sin(d),cos(d))*f)*deg, fish.pitch*deg).toQuat())
+                val s = fish.scale*(1f-f) + f*(if (i==0) 0.76f else 0.52f)
+                setScaleVector(Vector3(s,s,s))
+            }
+        }
     }
 
     private fun pose(rig: FishRigV3, fish: ReefFishV3) {

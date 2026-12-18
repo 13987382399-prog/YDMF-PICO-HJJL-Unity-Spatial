@@ -98,6 +98,9 @@ internal class FluidBoids15 {
     )
 
     val boids: Array<Boid>
+    private val ax: FloatArray
+    private val ay: FloatArray
+    private val az: FloatArray
     var streamParting = 0f
         private set
 
@@ -151,6 +154,9 @@ internal class FluidBoids15 {
             )
         }
         boids = list.toTypedArray()
+        ax = FloatArray(boids.size)
+        ay = FloatArray(boids.size)
+        az = FloatArray(boids.size)
         advance(0.016f, 0f, 0f)
     }
 
@@ -166,9 +172,9 @@ internal class FluidBoids15 {
         val elapsed = min(0.10f, dt)
         val n = ceil(elapsed * 60f).toInt().coerceIn(1, 6)
         val h = elapsed / n
-        val camX = -side.coerceIn(-0.6f, 0.6f)
-        val d = depth.coerceIn(-1.8f, 4.2f)
-        val camY = 1.63f + 0.115f * d
+        val camX = -side.coerceIn(-3.4f, 0.6f)
+        val d = depth.coerceIn(-1.8f, DeepRoute.END)
+        val camY = 1.63f + DeepRoute.lift(d)
         val camZ = -d
         val pulse = ecoPulse.coerceIn(0f, 1f)
 
@@ -235,7 +241,7 @@ internal class FluidBoids15 {
             catchTimer = 6.5f
             catchTargetX = holdX.coerceIn(-1.4f, 3.2f)
             catchTargetY = holdY.coerceIn(1.75f, 3.10f)
-            catchTargetZ = holdZ.coerceIn(-8.5f, -2.0f)
+            catchTargetZ = holdZ.coerceIn(-16f, -2.0f)
             target.fleeTimer = 0f
             scatterFrom(target.x, target.y, target.z, radius = 2.0f, strength = 1.25f)
             return "caught"
@@ -264,7 +270,7 @@ internal class FluidBoids15 {
         if (caughtBoidId < 0 || catchTimer <= 0f) return
         catchTargetX = (catchTargetX + dx).coerceIn(-1.6f, 3.6f)
         catchTargetY = (catchTargetY + dy).coerceIn(1.75f, 3.20f)
-        catchTargetZ = (catchTargetZ + dz).coerceIn(-9.5f, -1.8f)
+        catchTargetZ = (catchTargetZ + dz).coerceIn(-16f, -1.8f)
     }
 
     fun caughtBoid(): Boid? = if (caughtBoidId >= 0 && catchTimer > 0f) boids.getOrNull(caughtBoidId) else null
@@ -287,9 +293,7 @@ internal class FluidBoids15 {
 
     private fun stepBoids(h: Float, camX: Float, camY: Float, camZ: Float) {
         val count = boids.size
-        val ax = FloatArray(count)
-        val ay = FloatArray(count)
-        val az = FloatArray(count)
+
 
         for (i in 0 until count) {
             val b = boids[i]
